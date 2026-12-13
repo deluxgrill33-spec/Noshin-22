@@ -132,8 +132,12 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (fullView != null) { chrome.onHideCustomView(); return; }
-        if (web.canGoBack()) { web.goBack(); return; }
-        moveTaskToBack(true); // keep the radio playing in the background
+        // first let the page close the settings panel (⚙) if it is open
+        web.evaluateJavascript("(window.tvBack&&tvBack())?'1':'0'", r -> {
+            if (r != null && r.contains("1")) return;
+            if (web.canGoBack()) { web.goBack(); return; }
+            moveTaskToBack(true); // keep playing in the background
+        });
     }
 
     @Override
