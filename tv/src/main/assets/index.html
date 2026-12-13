@@ -169,7 +169,7 @@ header{flex:none}h1{font-size:20px}
 
 <div class="set" id="set" hidden role="dialog" aria-label="الإعدادات">
   <div class="sethead"><b>⚙️ الإعدادات</b><button class="sbtn" id="setClose" data-f="close">✕ سكّر</button></div>
-  <p class="note">اختار القسم، احذف القنوات اللي ما بدك ياها، أو ضيف من القنوات الشغالة. ✅ شغالة · ❌ ما بتشتغل هلق · ❔ لسا ما انفحصت</p>
+  <p class="note">🛡️ البرنامج بيشغّل بس قنوات من مصادر رسمية معروفة. اختار القسم، احذف القنوات اللي ما بدك ياها، أو ضيف من القنوات الشغالة. ✅ شغالة · ❌ ما بتشتغل هلق · ❔ لسا ما انفحصت</p>
   <div class="tabs" id="setTabs"></div>
   <div id="setBody"></div>
 </div>
@@ -459,6 +459,8 @@ function setPower(on){
 }
 function syncFav(){const on=curKey&&favs.includes(curKey);$("favBtn").textContent=on?"★":"☆";$("favBtn").classList.toggle("on",!!on)}
 function play(c,urlIdx=0){
+  if(urlIdx===0&&!isOfficial(c)){curKey=c.name.toLowerCase();if(!isOn)setPower(true);stopStream();$("nowname").textContent=c.name;
+    state("fail","🚫 هالقناة مصدرها مو رسمي","ما بشغّلها لأنها ممكن تكون مخالفة");return}
   curKey=c.name.toLowerCase();curUrl=urlIdx;
   if(!isOn)setPower(true);
   const a=filtered();const idx=a.findIndex(x=>x.name.toLowerCase()===curKey);
@@ -529,7 +531,7 @@ function buildLists(){
   CURATED.forEach(L=>{
     const rm=usr.rm[L.id]||[];
     const base=DEF[L.id].filter(c=>!rm.includes(c.name.toLowerCase()));
-    const add=(usr.add[L.id]||[]).map(c=>({name:c.name,logo:"",cats:[L.t],urls:[].concat(c.urls),site:c.site||""}));
+    const add=(usr.add[L.id]||[]).map(c=>({name:c.name,logo:c.logo||"",cats:[L.t],urls:[].concat(c.urls),site:c.site||""})).filter(isOfficial);
     const seen=new Set(base.map(c=>c.name.toLowerCase()));
     LIST[L.id]=base.concat(add.filter(c=>!seen.has(c.name.toLowerCase())));
   });
@@ -545,7 +547,7 @@ function addCh(tid,c){
   const k=c.name.toLowerCase();
   if(usr.rm[tid])usr.rm[tid]=usr.rm[tid].filter(x=>x!==k);
   if(!DEF[tid].some(x=>x.name.toLowerCase()===k)&&!(usr.add[tid]||[]).some(x=>x.name.toLowerCase()===k)){
-    usr.add[tid]=usr.add[tid]||[];usr.add[tid].push({name:c.name,urls:c.urls,site:c.site||""});
+    usr.add[tid]=usr.add[tid]||[];usr.add[tid].push({name:c.name,urls:c.urls,site:c.site||"",logo:c.logo||""});
   }
   saveUsr();buildLists();render();
 }
@@ -590,6 +592,35 @@ async function checkMany(arr,force){
   checking--;renderSet();drawGrid();
 }
 
+/* 🛡️ بس المصادر الرسمية: القنوات بتشتغل إذا رابطها من موقع محطة رسمية معروفة */
+const OFFICIAL_SUFFIX=["getaj.net","thehlive.com","alarabiya.net","skynewsarabia.com","asharq.com","france24.com","trt.com.tr","ard-mcdn.de","br.de","ndr.de","mbc.net","rudaw.net"];
+const OFFICIAL_HOSTS=new Set();
+function hostOf(u){try{return new URL(u).hostname.toLowerCase()}catch(e){return ""}}
+CURATED.forEach(L=>L.c.forEach(c=>[].concat(c[1]).forEach(u=>OFFICIAL_HOSTS.add(hostOf(u)))));
+Object.values(EXTRA).forEach(a=>a.forEach(c=>[].concat(c[1]).forEach(u=>OFFICIAL_HOSTS.add(hostOf(u)))));
+function urlOk(u){
+  if(!/^https:\/\//i.test(u))return false;
+  if(/get\.php|username=|password=|\/live\/[^/]+\/[^/]+\/\d+/i.test(u))return false; /* شكل اشتراكات IPTV */
+  const h=hostOf(u);if(!h)return false;
+  return OFFICIAL_HOSTS.has(h)||OFFICIAL_SUFFIX.some(s=>h===s||h.endsWith("."+s));
+}
+function isOfficial(c){c.urls=c.urls.filter(urlOk);return c.urls.length>0}
+/* 📥 قوائم m3u */
+const m3u={url:"",items:[],q:"",shown:40,busy:false,msg:""};
+function shortUrl(u){try{const x=new URL(u);return (x.hostname+x.pathname).slice(0,40)}catch(e){return u.slice(0,40)}}
+function m3uFiltered(){const q=m3u.q.trim().toLowerCase();return q?m3u.items.filter(c=>c.name.toLowerCase().includes(q)||c.cats.join(" ").includes(q)):m3u.items}
+async function loadM3U(u){
+  if(!/^https?:\/\/.+/i.test(u)){m3u.msg="اكتب رابط القائمة، لازم يبلش بـ https://";renderSet();return}
+  m3u.busy=true;m3u.msg="⏳ عم يجيب القائمة…";renderSet();
+  const t=await getText(u,20000);m3u.busy=false;
+  if(!t||t.indexOf("#EXTINF")<0){m3u.msg="❌ ما قدرت جيب القائمة أو الرابط مو قائمة m3u";m3u.items=[];renderSet();return}
+  const all=parseM3U(t).map(c=>({name:c.name,logo:c.logo,cats:c.cats,urls:c.urls,site:""}));
+  m3u.url=u;m3u.items=all.filter(isOfficial);m3u.q="";m3u.shown=40;
+  const blocked=all.length-m3u.items.length;
+  m3u.msg="✅ لقيت "+all.length+" قناة — "+m3u.items.length+" من مصادر رسمية"+(blocked?" · 🚫 "+blocked+" قناة مصدرها مو رسمي، ما رح تنعرض ولا تشتغل":"");
+  usr.lists=usr.lists||[];if(!usr.lists.includes(u)){usr.lists.unshift(u);usr.lists=usr.lists.slice(0,8);saveUsr()}
+  renderSet();
+}
 let setTab="news",showDead=false;
 function badge(c){if(c._busy)return "⏳";const s=statusOf(c);return s==="ok"?"✅":s==="bad"?"❌":"❔"}
 function btn(txt,fn,cls){const b=document.createElement("button");b.className=cls||"sbtn";b.textContent=txt;b.onclick=fn;return b}
@@ -636,6 +667,41 @@ function renderSet(){
     if(showDead)bad.forEach((c,i)=>{const a=btn("➕ أضف",()=>{addCh(setTab,c);renderSet()},"sbtn sm");a.dataset.f="b"+i;B.appendChild(row(c,[a]))});
   }
 
+  /* 📥 قائمة m3u */
+  B.appendChild(h3("📥 أضف من قائمة m3u"));
+  const mf=document.createElement("div");mf.className="sform";
+  const mi=document.createElement("input");mi.className="search";mi.id="mUrl";mi.dir="ltr";mi.placeholder="https://…/list.m3u";mi.value=m3u.url||"";
+  const mb=btn(m3u.busy?"⏳ عم يجيب القائمة…":"📥 جيب القنوات",()=>loadM3U($("mUrl").value.trim()),"sbtn green");mb.dataset.f="mload";
+  mf.append(mi,mb);
+  if(usr.lists&&usr.lists.length){
+    const sv=document.createElement("div");sv.className="sbar";
+    usr.lists.forEach((u,i)=>{const b=btn("🔗 "+shortUrl(u),()=>loadM3U(u),"sbtn sm ghost");b.dataset.f="sv"+i;
+      const x=btn("✕",()=>{usr.lists=usr.lists.filter(z=>z!==u);saveUsr();renderSet()},"sbtn sm red");x.dataset.f="svx"+i;sv.append(b,x)});
+    mf.appendChild(sv);
+  }
+  if(m3u.msg)mf.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:m3u.msg}));
+  if(m3u.items.length){
+    const q=document.createElement("input");q.className="search";q.id="mQ";q.placeholder="🔎 دوّر على قناة بالقائمة";q.value=m3u.q;
+    q.oninput=()=>{m3u.q=q.value;m3u.shown=40;renderSet();const e=$("mQ");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}};
+    mf.appendChild(q);
+    const list=m3uFiltered();
+    const vis=list.slice(0,m3u.shown);
+    const bar=document.createElement("div");bar.className="sbar";
+    const c1=btn("🔍 افحص اللي معروضين ("+vis.length+")",()=>checkMany(vis,true),"sbtn sm");c1.dataset.f="mchk";
+    const okN=vis.filter(c=>statusOf(c)==="ok"&&!inList(setTab,c)).length;
+    const c2=btn("➕ أضف كل الشغالة ("+okN+")",()=>{vis.filter(c=>statusOf(c)==="ok"&&!inList(setTab,c)).forEach(c=>addCh(setTab,c));renderSet()},"sbtn sm green");c2.dataset.f="maddall";c2.disabled=!okN;
+    bar.append(c1,c2);mf.appendChild(bar);
+    mf.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:list.length+" قناة بالقائمة — رح تنضاف لقسم «"+tabTitle(setTab)+"»"}));
+    vis.forEach((c,i)=>{
+      const have=inList(setTab,c);
+      const a=btn(have?"✔ موجودة":"➕ أضف",()=>{if(!have){addCh(setTab,c);renderSet()}},"sbtn sm"+(have?"":" green"));a.dataset.f="m"+i;a.disabled=have;
+      const pl=btn("▶",()=>{closeSet();play(c)},"sbtn sm");pl.dataset.f="mp"+i;
+      mf.appendChild(row(c,[pl,a]));
+    });
+    if(list.length>m3u.shown){const more=btn("اعرض كمان ("+(list.length-m3u.shown)+")",()=>{m3u.shown+=40;renderSet()},"sbtn ghost");more.dataset.f="mmore";mf.appendChild(more)}
+  }
+  B.appendChild(mf);
+
   B.appendChild(h3("✍️ أضف قناة برابط"));
   const f=document.createElement("div");f.className="sform";
   f.innerHTML='<input class="search" id="nName" placeholder="اسم القناة"><input class="search" id="nUrl" dir="ltr" placeholder="https://…/playlist.m3u8">';
@@ -643,7 +709,9 @@ function renderSet(){
     const name=$("nName").value.trim(),url=$("nUrl").value.trim();
     if(!name||!/^https:\/\/.+/i.test(url)){$("nMsg").textContent="اكتب اسم ورابط يبلش بـ https://";return}
     $("nMsg").textContent="⏳ عم يفحص الرابط…";
-    const c={name,urls:[url],site:""};const ok=await checkCh(c);
+    const c={name,urls:[url],site:""};
+    if(!isOfficial(c)){$("nMsg").textContent="🚫 هالرابط مو من موقع محطة رسمية معروفة، ما رح أضيفه (ممكن يكون مخالف)";return}
+    const ok=await checkCh(c);
     addCh(setTab,c);$("nMsg").textContent=ok?"✅ انضافت وهي شغالة":"⚠️ انضافت بس الرابط ما رد هلق";renderSet();
   },"sbtn green");nb.dataset.f="nadd";
   const m=document.createElement("p");m.className="note";m.id="nMsg";
