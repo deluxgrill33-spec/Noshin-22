@@ -270,12 +270,15 @@ function show(i,autoplay){
     navigator.mediaSession.setActionHandler("nexttrack",()=>show(idx+1,true));
     navigator.mediaSession.setActionHandler("previoustrack",()=>show(idx-1,true));
   }
+  try{if(on&&window.RadioApp)RadioApp.on(s.name)}catch(e){}
   if(on&&autoplay){clearTimeout(tuneT);token++;stopAll();$("st").textContent="…";tuneT=setTimeout(()=>play(idx),450)}
 }
 function power(v){
   on=v;$("pw").classList.toggle("on",on);$("pw").setAttribute("aria-label",on?"إطفاء":"تشغيل");$("dial").classList.toggle("off",!on);
   if(on){show(idx,false);play(idx)}else{token++;stopAll();$("grille").classList.remove("live");$("st").textContent="مطفّى";show(idx,false)}
+  try{if(window.RadioApp){if(on)RadioApp.on(STATIONS[idx].name);else RadioApp.off()}}catch(e){}
 }
+window.radioStop=function(){if(on)power(false)};
 $("pw").onclick=()=>power(!on);
 $("next").onclick=()=>show(idx+1,true);$("prev").onclick=()=>show(idx-1,true);
 function setVol(v,show){v=Math.max(0,Math.min(1,Math.round(v*20)/20));audio.volume=v;store.set("vol",v);

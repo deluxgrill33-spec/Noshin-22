@@ -4,11 +4,13 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -88,6 +90,16 @@ public class MainActivity extends Activity {
         };
         web.setWebChromeClient(chrome);
 
+        // the page tells us when the radio is on/off -> notification keeps it playing with the screen off
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void on(final String name) { runOnUiThread(() -> PlayService.start(MainActivity.this, name)); }
+            @JavascriptInterface public void off() { runOnUiThread(() -> PlayService.stop(MainActivity.this)); }
+        }, "RadioApp");
+        PlayService.onStopPressed = () -> runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.radioStop&&radioStop()", null); });
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.requestFocus();
@@ -137,6 +149,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        PlayService.onStopPressed = null;
+        PlayService.stop(this);
         if (web != null) web.destroy();
         super.onDestroy();
     }
