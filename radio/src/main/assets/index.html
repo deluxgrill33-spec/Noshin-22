@@ -75,6 +75,29 @@ body{background:linear-gradient(160deg,#e7e4de,var(--room));font:15px/1.4 var(--
 .badge{position:absolute;bottom:12px;right:14px;font:600 .66rem var(--cond);letter-spacing:.2em;color:var(--dial);direction:ltr;opacity:.8}
 /* bottom controls */
 .ctrl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px;align-items:center}
+.ctrl2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ctrl2 .btn{height:40px;font:600 .95rem var(--ar)}
+.bandb{display:flex!important;gap:10px;justify-content:center}
+.bandb span{opacity:.35;font-family:var(--cond)}.bandb span.on{opacity:1;color:var(--dial)}
+.dial .lab.dim{opacity:.35}
+.set{position:fixed;inset:0;z-index:50;background:#141416;color:var(--white);overflow-y:auto;padding:12px 14px 40px;display:flex;flex-direction:column;gap:10px;font-family:var(--ar)}
+.set[hidden]{display:none}
+.set>*{max-width:640px;width:100%;margin-inline:auto}
+.sethead{display:flex;justify-content:space-between;align-items:center;font-size:1.15rem}
+#setBody{display:flex;flex-direction:column;gap:8px}
+#setBody h3{margin:14px 0 2px;font-size:1rem;color:var(--dial)}
+.sbar{display:flex;gap:8px;flex-wrap:wrap}
+.sbtn{padding:9px 14px;border-radius:10px;border:1px solid var(--edge);background:var(--body2);color:var(--white);font:500 .9rem var(--ar);cursor:pointer}
+.sbtn:disabled{opacity:.45}.sbtn.on{background:var(--dial);color:#000;border-color:var(--dial)}
+.sbtn.sm{padding:6px 10px;font-size:.82rem;flex:none}
+.sbtn.red{color:#ff8a8d}.sbtn.green{background:#1f5f3a;border-color:#2b7a4c}
+.sbtn.ghost{background:transparent;border-style:dashed;color:var(--muted)}
+.srow{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:var(--body2);border:1px solid var(--edge)}
+.srow .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.srow .sc{color:var(--muted);font-size:.75rem;font-weight:400}
+.sin{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:#0f0f10;color:var(--white);font:500 .95rem var(--ar)}
+.note{color:var(--muted);font-size:.85rem;margin:0}
+body.setopen{overflow:hidden}
 .btn{border:0;cursor:pointer;border-radius:14px;height:48px;display:grid;place-items:center;font-size:1.3rem;color:var(--white);background:linear-gradient(#3b3b3f,#2a2a2d);box-shadow:0 4px 0 #000,inset 0 1px 0 rgba(255,255,255,.12)}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
 .btn.pw{background:linear-gradient(#ee5a4a,#c3352a);font-size:1.5rem}
@@ -152,17 +175,26 @@ body{background:linear-gradient(160deg,#e7e4de,var(--room));font:15px/1.4 var(--
       <button class="btn" id="prev" aria-label="المحطة السابقة">⏮</button>
       <button class="btn pw" id="pw" aria-label="تشغيل"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/></svg></button>
       <button class="btn" id="next" aria-label="المحطة التالية">⏭</button>
+    </div>
+    <div class="ctrl2">
+      <button class="btn bandb" id="bandBtn" aria-label="تبديل الموجة"><span data-b="fm">FM</span><span data-b="am">AM</span></button>
+      <button class="btn" id="gear" aria-label="ضبط المحطات">⚙️ ضبط</button>
 
     </div>
 
   </div>
+</div>
+<div class="set" id="set" hidden role="dialog" aria-label="ضبط المحطات">
+  <div class="sethead"><b>⚙️ ضبط المحطات</b><button class="sbtn" id="setClose">✕ سكّر</button></div>
+  <div class="sbar" id="setBands"></div>
+  <div id="setBody"></div>
 </div>
 <audio id="audio" preload="none" playsinline></audio>
 
 <script>
 /* Each station: fixed stream links tried first, then a live lookup in the free Radio Browser directory,
    so a station keeps working when its stream address changes. */
-const STATIONS=[
+const FM_DEF=[
   {short:"فرح FM",name:"فرح إف إم",find:[{name:"Farah FM"},{name:"فرح"}]},
   {short:"BBC عربي",name:"BBC عربي",find:[{name:"BBC Arabic"},{name:"بي بي سي"}]},
   {short:"مونت كارلو",name:"مونت كارلو الدولية",urls:["https://montecarlodoualiya128k.ice.infomaniak.ch/mc-doualiya.mp3"],find:[{name:"Monte Carlo Doualiya"}]},
@@ -177,7 +209,7 @@ const STATIONS=[
   {short:"Kral FM",name:"Kral FM",find:[{name:"Kral FM",countrycode:"TR"},{name:"Kral Pop",countrycode:"TR"}]}
 ];
 /* if a station can't be reached, the set swaps in one of these on its own */
-const BACKUPS=[
+const FM_BACKUPS=[
   {short:"روتانا FM",name:"روتانا إف إم",find:[{name:"Rotana FM"}]},
   {short:"المدينة FM",name:"المدينة إف إم",find:[{name:"Al Madina FM"},{name:"Almadina FM"}]},
   {short:"راديو الشرق",name:"راديو الشرق",find:[{name:"Radio Orient"}]},
@@ -187,15 +219,37 @@ const BACKUPS=[
   {short:"راديو هلا",name:"راديو هلا",find:[{name:"Hala FM",language:"arabic"}]},
   {short:"القرآن الكريم",name:"إذاعة القرآن الكريم",find:[{name:"Quran Radio"},{name:"Holy Quran Radio"}]}
 ];
-const ORIG=STATIONS.slice();
-let subs=JSON.parse(localStorage.getItem("subs")||"{}");
-Object.keys(subs).forEach(i=>{const b=BACKUPS[subs[i]];if(b&&STATIONS[i])STATIONS[i]=Object.assign({sub:true},b)});
-const POS=[3,11.5,20,28.5,37,45.5,54,62.5,71,79.5,88,96]; // where each station sits on the FM scale (%)
-const FREQ=["88.4","89.9","91.4","92.9","94.4","95.9","97.4","98.9","100.4","102.0","103.6","107.3"];
-const API=["https://de1.api.radio-browser.info","https://de2.api.radio-browser.info","https://fi1.api.radio-browser.info"];
+/* موجة AM: إذاعات سوريا (بث عن طريق النت) */
+const AM_DEF=[
+  {short:"إذاعة دمشق",name:"إذاعة دمشق",find:[{name:"Radio Damascus"},{name:"إذاعة دمشق"},{name:"Damascus Radio"},{name:"Syrian Radio",countrycode:"SY"}]},
+  {short:"صوت الشعب",name:"صوت الشعب",find:[{name:"Sawt Al Shaab",countrycode:"SY"},{name:"صوت الشعب",countrycode:"SY"},{name:"Voice of the People",countrycode:"SY"},{name:"Sawt Al Shaab"}]}
+];
+const DEFS={fm:FM_DEF,am:AM_DEF},BACKS={fm:FM_BACKUPS,am:[]};
+let BAND=localStorage.getItem("band")==="am"?"am":"fm";
+const K=k=>BAND==="am"?"am_"+k:k;
+let USR={};try{USR=JSON.parse(localStorage.getItem("radioUsr")||"{}")}catch(e){}
+["fm","am"].forEach(b=>{USR[b]=USR[b]||{};USR[b].rm=USR[b].rm||[];USR[b].add=USR[b].add||[]});
+function saveUsr(){try{localStorage.setItem("radioUsr",JSON.stringify(USR))}catch(e){}}
+function buildBand(b){
+  const rm=USR[b].rm,base=DEFS[b].filter(s=>!rm.includes(s.short));
+  const seen=new Set(base.map(s=>s.short));
+  return base.concat(USR[b].add.filter(s=>!seen.has(s.short)).map(s=>Object.assign({},s)));
+}
+let STATIONS=buildBand(BAND),BACKUPS=BACKS[BAND];
+let subs={};
+function loadSubs(){subs=JSON.parse(localStorage.getItem(K("subs"))||"{}");Object.keys(subs).forEach(i=>{const b=BACKUPS[subs[i]];if(b&&STATIONS[i]&&DEFS[BAND].some(d=>d.short===STATIONS[i].short))STATIONS[i]=Object.assign({sub:true},b)})}
+loadSubs();
+let POS=[],FREQ=[];
+function layout(){
+  const n=STATIONS.length;
+  POS=STATIONS.map((s,i)=>n===1?50:+(3+93*i/(n-1)).toFixed(1)); // where each station sits on the scale (%)
+  FREQ=POS.map(p=>BAND==="am"?(Math.round((531+1071*p/100)/9)*9)+" kHz":(87.5+20.5*p/100).toFixed(1)+" MHz");
+}
+layout();
+const API=["https://de1.api.radio-browser.info","https://de2.api.radio-browser.info","https://fi1.api.radio-browser.info","https://all.api.radio-browser.info"];
 const $=id=>document.getElementById(id),audio=$("audio");
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let idx=store.get("idx",0),on=false,hls=null,tuneT=null,token=0,good=store.get("good",{});
+let idx=store.get(K("idx"),0),on=false,hls=null,tuneT=null,token=0,good=store.get(K("good"),{});
 
 $("dots").innerHTML=POS.map(p=>`<b style="left:${p}%"></b>`).join("");
 function drawKeys(){$("keys").innerHTML=STATIONS.map((s,i)=>`<button class="key" data-i="${i}" aria-pressed="${on&&i===idx}">${s.short}</button>`).join("")}
@@ -228,15 +282,15 @@ function tryUrl(url,my){
   });
 }
 async function play(i){
-  const my=++token,s=STATIONS[i];
+  const my=++token,s=STATIONS[i];if(!s)return;
   $("st").textContent="عم يتصل…";$("grille").classList.remove("live");
   const cands=[];
   if(good[i])cands.push(good[i]);
   (s.urls||[]).forEach(u=>cands.includes(u)||cands.push(u));
-  for(const u of cands){if(await tryUrl(u,my)){good[i]=u;store.set("good",good);return}if(my!==token)return}
+  for(const u of cands){if(await tryUrl(u,my)){good[i]=u;store.set(K("good"),good);return}if(my!==token)return}
   $("st").textContent="عم دوّر على رابط تاني…";
   const more=(await lookup(s)).filter(u=>!cands.includes(u));
-  for(const u of more){if(my!==token)return;if(await tryUrl(u,my)){good[i]=u;store.set("good",good);return}}
+  for(const u of more){if(my!==token)return;if(await tryUrl(u,my)){good[i]=u;store.set(K("good"),good);return}}
   if(my!==token)return;
   // nothing worked: try backup stations not already on the keys, and keep the first one that plays
   const failed=s.short;
@@ -247,7 +301,7 @@ async function play(i){
     const urls=await lookup(BACKUPS[b]);
     for(const u of urls){if(my!==token)return;if(await tryUrl(u,my)){
       STATIONS[i]=Object.assign({sub:true},BACKUPS[b]);subs[i]=b;good[i]=u;
-      try{localStorage.setItem("subs",JSON.stringify(subs))}catch(e){}store.set("good",good);
+      try{localStorage.setItem(K("subs"),JSON.stringify(subs))}catch(e){}store.set(K("good"),good);
       drawKeys();show(i,false);$("st").textContent="● "+failed+" ما اشتغلت، حطيت "+BACKUPS[b].short+" بدالها";return}}
   }
   if(my===token){$("st").textContent="ما في إنترنت كافي هلق، جرّب بعد شوي";stopAll()}
@@ -258,10 +312,11 @@ audio.addEventListener("error",()=>{$("led").classList.remove("on")});
 audio.addEventListener("waiting",()=>{if(on)$("st").textContent="عم يحمّل…"});
 
 function show(i,autoplay){
-  idx=(i+STATIONS.length)%STATIONS.length;store.set("idx",idx);
+  if(!STATIONS.length){$("nm").textContent="ما في محطات على "+BAND.toUpperCase();$("st").textContent="اكبس ⚙ وضيف محطات";$("ch").textContent=BAND.toUpperCase();return}
+  idx=(i+STATIONS.length)%STATIONS.length;store.set(K("idx"),idx);
   const s=STATIONS[idx];
   $("ind").style.left=POS[idx]+"%";
-  $("nm").textContent=s.name;$("ch").textContent="CH "+String(idx+1).padStart(2,"0")+" · "+FREQ[idx];
+  $("nm").textContent=s.name;$("ch").textContent=BAND.toUpperCase()+" "+String(idx+1).padStart(2,"0")+" · "+FREQ[idx];
   document.querySelectorAll(".key").forEach(k=>k.setAttribute("aria-pressed",String(+k.dataset.i===idx&&on)));
   $("rib").style.backgroundPosition="0 "+(idx*11)+"px";
   $("wheel").setAttribute("aria-valuenow",idx+1);
@@ -308,6 +363,115 @@ $("keys").onclick=e=>{const k=e.target.closest(".key");if(!k)return;const i=+k.d
   ["pointerup","pointercancel"].forEach(t=>w.addEventListener(t,()=>{y=null}));
   w.addEventListener("wheel",e=>{e.preventDefault();show(idx+(e.deltaY>0?1:-1),true)},{passive:false});
   w.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowRight"){e.preventDefault();show(idx+1,true)}if(e.key==="ArrowUp"||e.key==="ArrowLeft"){e.preventDefault();show(idx-1,true)}});})();
+
+/* ===== موجة FM / AM ===== */
+function markBand(){
+  document.querySelectorAll("#bandBtn span").forEach(s=>s.classList.toggle("on",s.dataset.b===BAND));
+  const labs=document.querySelectorAll(".dial .lab");labs.forEach((l,i)=>l.classList.toggle("dim",(i<2)!==(BAND==="fm")));
+}
+function switchBand(b,keepOn){
+  const wasOn=on;
+  if(wasOn){token++;stopAll()}
+  BAND=b;localStorage.setItem("band",b);
+  STATIONS=buildBand(b);BACKUPS=BACKS[b];loadSubs();layout();
+  good=store.get(K("good"),{});idx=store.get(K("idx"),0);if(idx>=STATIONS.length)idx=0;
+  $("dots").innerHTML=POS.map(p=>`<b style="left:${p}%"></b>`).join("");
+  drawKeys();markBand();show(idx,false);
+  if(wasOn&&keepOn!==false&&STATIONS.length)play(idx);
+}
+$("bandBtn").onclick=()=>switchBand(BAND==="fm"?"am":"fm");
+function refreshBand(){const cur=STATIONS[idx]&&STATIONS[idx].short;STATIONS=buildBand(BAND);loadSubs();layout();
+  const j=STATIONS.findIndex(s=>s.short===cur);idx=j>=0?j:0;
+  $("dots").innerHTML=POS.map(p=>`<b style="left:${p}%"></b>`).join("");drawKeys();show(idx,false)}
+
+/* ===== ⚙️ ضبط: محطات حسب البلدان (من radio-browser، بس الشغالة) ===== */
+const COUNTRIES=[["SY","سوريا"],["IQ","العراق"],["LB","لبنان"],["JO","الأردن"],["PS","فلسطين"],["SA","السعودية"],["AE","الإمارات"],["KW","الكويت"],["QA","قطر"],["EG","مصر"],["MA","المغرب"],["DZ","الجزائر"],["TN","تونس"],["TR","تركيا"],["DE","ألمانيا"],["ku","كردي 🎵"]];
+let setBand="fm",cat={code:"",items:[],q:"",shown:40,busy:false,msg:""},allCountries=null,arm=null,armT=null;
+function el(t,c,txt){const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+function sb(txt,fn,cls){const b=el("button",cls||"sbtn",txt);b.onclick=fn;return b}
+function armed(k){if(arm===k){arm=null;clearTimeout(armT);return true}arm=k;clearTimeout(armT);armT=setTimeout(()=>{arm=null;renderSet()},5000);renderSet();return false}
+function inBand(b,short){return buildBand(b).some(s=>s.short===short)}
+function removeSt(b,short){
+  USR[b].add=USR[b].add.filter(s=>s.short!==short);
+  if(DEFS[b].some(s=>s.short===short)&&!USR[b].rm.includes(short))USR[b].rm.push(short);
+  saveUsr();if(b===BAND)refreshBand();
+}
+function addSt(b,st){
+  USR[b].rm=USR[b].rm.filter(x=>x!==st.short);
+  if(!DEFS[b].some(s=>s.short===st.short)&&!USR[b].add.some(s=>s.short===st.short))USR[b].add.push(st);
+  saveUsr();if(b===BAND)refreshBand();
+}
+function toSt(x){const nm=(x.name||"").trim().replace(/\s+/g," ");return {short:nm.length>16?nm.slice(0,15)+"…":nm,name:nm+(x.state?" · "+x.state:""),urls:[x.url_resolved],find:[]}}
+async function loadCountry(code){
+  cat={code,items:[],q:"",shown:40,busy:true,msg:"⏳ عم يجيب الإذاعات…"};renderSet();
+  const q=new URLSearchParams({hidebroken:"true",order:"clickcount",reverse:"true",limit:"400"});
+  if(code==="ku")q.set("language","kurdish");else q.set("countrycode",code);
+  const list=(await api("/json/stations/search?"+q)).filter(x=>x.lastcheckok===1&&/^https:/.test(x.url_resolved||""));
+  const seen=new Set();cat.items=[];
+  list.forEach(x=>{const k=(x.name||"").trim().toLowerCase();if(!k||seen.has(k))return;seen.add(k);cat.items.push(x)});
+  cat.busy=false;cat.msg=cat.items.length?"✅ "+cat.items.length+" إذاعة شغالة بآخر فحص":"ما لقيت إذاعات، أو ما في نت هلق";
+  renderSet();
+}
+function preview(st){
+  if(!on){on=true;$("pw").classList.add("on");$("dial").classList.remove("off")}
+  const my=++token;$("nm").textContent=st.name;$("st").textContent="عم يتصل…";
+  try{if(window.RadioApp)RadioApp.on(st.name)}catch(e){}
+  tryUrl(st.urls[0],my).then(ok=>{if(my===token&&!ok)$("st").textContent="ما ردّت هالإذاعة هلق"});
+}
+function renderSet(){
+  if($("set").hidden)return;
+  const bb=$("setBands");bb.innerHTML="";
+  ["fm","am"].forEach(b=>{const x=sb(b.toUpperCase()+" ("+buildBand(b).length+")",()=>{setBand=b;renderSet()},"sbtn"+(b===setBand?" on":""));bb.appendChild(x)});
+  const B=$("setBody");B.innerHTML="";
+  const mine=buildBand(setBand);
+  B.appendChild(el("h3",null,"📻 محطاتي على "+setBand.toUpperCase()+" ("+mine.length+")"));
+  if(!mine.length)B.appendChild(el("p","note","ما في محطات هون — ضيف من تحت"));
+  mine.forEach((s,i)=>{const r=el("div","srow");
+    r.append(el("span","sn",s.name),
+      sb("▶",()=>{closeSet();if(BAND!==setBand)switchBand(setBand,false);const j=STATIONS.findIndex(x=>x.short===s.short);if(j>=0){if(!on)power(true);show(j,true)}},"sbtn sm"),
+      sb("🗑 احذف",()=>{removeSt(setBand,s.short);renderSet()},"sbtn sm red"));
+    B.appendChild(r)});
+  if(USR[setBand].rm.length||USR[setBand].add.length)
+    B.appendChild(sb(arm==="reset"?"⚠️ متأكد؟ اضغط كمان مرة":"↺ رجّع "+setBand.toUpperCase()+" متل الأصل",()=>{if(!armed("reset"))return;USR[setBand]={rm:[],add:[]};saveUsr();if(setBand===BAND)refreshBand();renderSet()},"sbtn ghost"));
+
+  B.appendChild(el("h3",null,"🌍 إذاعات حسب البلد"));
+  B.appendChild(el("p","note","بتطلع بس الإذاعات اللي كانت شغالة بآخر فحص. اسمعها ▶ وإذا عجبتك ➕ أضف على "+setBand.toUpperCase()+"."));
+  const cb=el("div","sbar");
+  COUNTRIES.forEach(([c,n])=>cb.appendChild(sb(n,()=>loadCountry(c),"sbtn sm"+(cat.code===c?" on":""))));
+  B.appendChild(cb);
+  const sel=el("select","sin");sel.innerHTML='<option value="">🌐 بلد تاني…</option>';
+  if(allCountries)allCountries.forEach(c=>{const o=el("option",null,c.name+" ("+c.stationcount+")");o.value=c.iso_3166_1;if(c.iso_3166_1===cat.code)o.selected=true;sel.appendChild(o)});
+  sel.onfocus=async()=>{if(!allCountries){allCountries=(await api("/json/countries?hidebroken=true&order=name")).filter(c=>c.stationcount>0&&c.iso_3166_1);renderSet()}};
+  sel.onchange=()=>{if(sel.value)loadCountry(sel.value)};
+  B.appendChild(sel);
+  if(cat.msg)B.appendChild(el("p","note",cat.msg));
+  if(cat.items.length){
+    const q=el("input","sin");q.id="rq";q.placeholder="🔎 دوّر على إذاعة أو مدينة";q.value=cat.q;
+    q.oninput=()=>{cat.q=q.value;cat.shown=40;renderSet();const e=$("rq");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}};
+    B.appendChild(q);
+    const t=cat.q.trim().toLowerCase();
+    const list=t?cat.items.filter(x=>((x.name||"")+" "+(x.state||"")+" "+(x.tags||"")).toLowerCase().includes(t)):cat.items;
+    list.slice(0,cat.shown).forEach(x=>{const st=toSt(x),have=inBand(setBand,st.short);
+      const r=el("div","srow"),n=el("span","sn",st.short);if(x.state){n.appendChild(el("span","sc"," · "+x.state))}
+      const a=sb(have?"✔ موجودة":"➕ أضف",()=>{if(!have){addSt(setBand,st);renderSet()}},"sbtn sm"+(have?"":" green"));a.disabled=have;
+      r.append(n,sb("▶",()=>preview(st),"sbtn sm"),a);B.appendChild(r)});
+    if(list.length>cat.shown)B.appendChild(sb("اعرض كمان ("+(list.length-cat.shown)+")",()=>{cat.shown+=40;renderSet()},"sbtn ghost"));
+  }
+
+  B.appendChild(el("h3",null,"✍️ أضف إذاعة برابط"));
+  const n1=el("input","sin");n1.id="nn";n1.placeholder="اسم الإذاعة";
+  const u1=el("input","sin");u1.id="nu";u1.dir="ltr";u1.placeholder="https://…";
+  const m=el("p","note");m.id="nm2";
+  B.append(n1,u1,sb("➕ أضف",()=>{const nm=$("nn").value.trim(),u=$("nu").value.trim();
+    if(!nm||!/^https:\/\/.+/i.test(u)){$("nm2").textContent="اكتب اسم ورابط يبلش بـ https://";return}
+    addSt(setBand,{short:nm.slice(0,16),name:nm,urls:[u],find:[]});renderSet()},"sbtn green"),m);
+}
+function openSet(){setBand=BAND;$("set").hidden=false;document.body.classList.add("setopen");renderSet();setTimeout(()=>$("setClose").focus(),50)}
+function closeSet(){$("set").hidden=true;document.body.classList.remove("setopen");$("gear").focus()}
+window.radioBack=function(){if(!$("set").hidden){closeSet();return true}return false};
+$("gear").onclick=openSet;$("setClose").onclick=closeSet;
+document.addEventListener("keydown",e=>{if((e.key==="Escape"||e.key==="GoBack"||e.key==="BrowserBack")&&!$("set").hidden){e.preventDefault();closeSet()}});
+markBand();
 if(idx>=STATIONS.length)idx=0;
 show(idx,false);
 /* app version: no service worker */
@@ -320,7 +484,7 @@ show(idx,false);
 (function(){
   var SEL='button:not([hidden]):not([disabled]),a[href]:not([hidden]),input:not([hidden]):not([type=hidden]),[tabindex]:not([tabindex="-1"])';
   function vis(e){if(e.closest('[hidden]'))return false;var r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'}
-  function all(){return Array.prototype.filter.call(document.querySelectorAll(SEL),vis)}
+  function all(){var s=document.getElementById('set');var root=(s&&!s.hidden)?s:document;return Array.prototype.filter.call(root.querySelectorAll(SEL+',select'),function(e){return vis(e)&&(root!==document||!e.closest('#set'))})}
   function c(r){return{x:r.left+r.width/2,y:r.top+r.height/2}}
   function move(dir){
     var list=all();if(!list.length)return;
