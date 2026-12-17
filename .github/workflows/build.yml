@@ -23,6 +23,7 @@ jobs:
           cp radio/build/outputs/apk/debug/radio-debug.apk out/radio.apk
           cp tv/build/outputs/apk/debug/tv-debug.apk out/tv.apk
           cp temp/build/outputs/apk/debug/temp-debug.apk out/barradat.apk
+          cp hours/build/outputs/apk/debug/hours-debug.apk out/saat.apk
           ls -la out
       - name: Publish release
         uses: softprops/action-gh-release@v2
@@ -34,6 +35,7 @@ jobs:
             out/radio.apk
             out/tv.apk
             out/barradat.apk
+            out/saat.apk
       - name: Save APKs to apks branch
         run: |
           git config user.name "delux-bot"
@@ -42,9 +44,9 @@ jobs:
           mkdir /tmp/a && cp out/*.apk /tmp/a/
           git checkout --orphan apks-new
           git rm -rf . > /dev/null
-          rm -rf radio tv temp gradle keys out .github build.gradle settings.gradle gradle.properties gradlew gradlew.bat .gitignore
+          rm -rf radio tv temp hours gradle keys out .github build.gradle settings.gradle gradle.properties gradlew gradlew.bat .gitignore
           cp /tmp/a/*.apk .
           echo "build ${{ github.run_number }}" > BUILD.txt
-          git add radio.apk tv.apk barradat.apk BUILD.txt
+          git add radio.apk tv.apk barradat.apk saat.apk BUILD.txt
           git commit -m "APKs build ${{ github.run_number }}"
           git push -f origin HEAD:apks

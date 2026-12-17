@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ساعات العمال Delux Grill</title>
+<style>
+:root{--bg:#f2f6f3;--card:#fff;--ink:#14201a;--muted:#5d6b63;--line:#dbe4de;--main:#1e7a46;--main2:#145a33;--ok:#1b8a3a;--okbg:#e7f6ec;--warn:#b26a00;--warnbg:#fff4dc;--bad:#c62828;--badbg:#fde8e8;--late:#6a3fb5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;font-size:18px;line-height:1.45}
+body{padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;background:var(--main);color:#fff;padding:10px 14px 0;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header h1{margin:0 0 8px;font-size:1.15rem}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:transparent;color:#cdebd8;font-family:inherit;font-weight:600;font-size:1rem;padding:10px 4px;border-bottom:4px solid transparent}
+nav button.on{color:#fff;border-bottom-color:#fff}
+main{padding:12px;max-width:700px;margin:0 auto}
+.day{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.day button{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:1.4rem}
+.day .dt{flex:1;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px}
+.day .dt b{display:block;font-size:1.15rem}
+.day .dt small{color:var(--muted)}
+.pastnote{background:#f1eaff;color:var(--late);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:.92rem}
+.pastnote.bad{background:var(--badbg);color:var(--bad)}
+.emp{background:var(--card);border-radius:16px;border:2px solid var(--line);padding:10px 12px;margin-bottom:10px}
+.emp.on{border-color:#9fd8b1;background:var(--okbg)}
+.emp.warn{border-color:#f2c46b;background:var(--warnbg)}
+.emp.bad{border-color:var(--bad);background:var(--badbg)}
+.eh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.eh .nm{font-weight:700;font-size:1.15rem}
+.eh .dur{font-weight:800;font-size:1.25rem;direction:ltr;color:var(--main2)}
+.times{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.times label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:2px}
+.times input{width:100%;height:54px;border-radius:12px;border:2px solid var(--line);text-align:center;font-family:inherit;font-weight:700;font-size:1.4rem;direction:ltr;background:#fff}
+.pause{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.pause span{flex:1;text-align:center;font-weight:700;font-size:1.1rem}
+.pause button{width:52px;height:46px;border-radius:12px;border:0;background:var(--main);color:#fff;font-size:1.5rem;font-weight:700}
+.emp .msg{margin-top:6px;font-size:.88rem;font-weight:600}
+.emp.bad .msg{color:var(--bad)}.emp.warn .msg{color:var(--warn)}.emp.on .msg{color:var(--ok)}
+.emp .meta{font-size:.78rem;color:var(--muted);margin-top:4px}
+.emp .meta .late{color:var(--late);font-weight:700}
+.emp input.note{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:10px;padding:8px;font-family:inherit;font-size:.95rem;background:#fff}
+.addw{display:flex;gap:8px;flex-wrap:wrap}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:12px}
+.box h3{margin:0 0 8px;font-size:1.05rem}
+textarea,.tin{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;font-family:inherit;font-size:1rem;background:#fff;color:var(--ink)}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-family:inherit;font-weight:700;font-size:1rem;background:var(--main);color:#fff;cursor:pointer}
+.btn.sec{background:#e5f1ea;color:var(--main2)}
+.btn.red{background:#fde8e8;color:var(--bad)}
+.btn.small{padding:8px 12px;font-size:.92rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.result{margin-top:10px;font-size:.95rem}
+.result .ok{color:var(--ok)}.result .bad{color:var(--bad)}
+.mic{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;height:82px;border:0;border-radius:24px;background:linear-gradient(#e53935,#b71c1c);color:#fff;font-family:inherit;font-weight:800;font-size:1.35rem;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 6px 18px rgba(183,28,28,.45)}
+.mic svg{width:34px;height:34px}
+.month{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.month h3{margin:0 0 6px;font-size:1.15rem}
+.ms{border-top:1px solid var(--line);padding:10px 0}
+.ms .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ms b{font-size:1.05rem}
+.bar{height:10px;background:#e8ece9;border-radius:6px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.w{background:#f0a500}.bar i.b{background:var(--bad)}
+.hint{color:var(--muted);font-size:.88rem}
+.tbl{direction:ltr;overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:.85rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 5px;text-align:center;white-space:nowrap}
+th{background:#e5f1ea;font-size:.75rem}
+td.l{color:var(--late)}td.b{color:var(--bad);font-weight:700}
+tr{cursor:pointer}
+.set label{display:block;margin:10px 0 4px;font-weight:600}
+.er{display:grid;grid-template-columns:1fr 1fr 90px auto;gap:6px;align-items:center;margin:6px 0}
+.er input{width:100%;padding:8px;border:2px solid var(--line);border-radius:10px;font-family:inherit;font-size:.95rem}
+.er input.n{direction:ltr;text-align:center}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;font-size:.95rem;max-width:90%;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>⏱️ ساعات العمال Delux Grill</h1>
+  <nav>
+    <button id="tToday" class="on">اليوم</button>
+    <button id="tLog">السجل</button>
+    <button id="tSet">⚙️ الإعدادات</button>
+  </nav>
+</header>
+
+<main>
+  <section id="vToday">
+    <div class="day">
+      <button id="prevD" aria-label="اليوم اللي قبل">›</button>
+      <div class="dt"><b id="dTitle">—</b><small id="dSub"></small></div>
+      <button id="nextD" aria-label="اليوم اللي بعد">‹</button>
+    </div>
+    <div class="pastnote" id="pastNote" hidden></div>
+    <div id="emps"></div>
+    <div class="box">
+      <h3>➕ مين اشتغل اليوم؟</h3>
+      <div class="addw" id="addw"></div>
+      <p class="hint" style="margin:8px 0 0">اكبس على اسم العامل لتفتحله خانة، أو احكي بالزر الأحمر.</p>
+    </div>
+    <div class="box">
+      <h3>⌨️ إذا الميكروفون ما اشتغل اكتب هون</h3>
+      <textarea id="txt" rows="3" placeholder="مجد من 12 لـ 6 ونص، فيصل من 5 لـ 11 بالليل، استراحة نص ساعة"></textarea>
+      <div class="row"><button class="btn" id="fromText">✅ سجّل من النص</button></div>
+      <div class="result" id="result"></div>
+    </div>
+  </section>
+
+  <section id="vLog" hidden><div id="months"></div></section>
+
+  <section id="vSet" hidden class="set">
+    <div class="box">
+      <h3>👥 العمال</h3>
+      <p class="hint">الاسم بالألماني بيطلع بالـ PDF، والاسم بالعربي هو اللي بتحكيه بالصوت. الأجر بالساعة (€).</p>
+      <div class="er"><b>الاسم (ألماني)</b><b>بالعربي</b><b style="text-align:center">€/ساعة</b><span></span></div>
+      <div id="empSet"></div>
+      <div class="row"><button class="btn sec small" id="addEmp">➕ زيد عامل</button></div>
+    </div>
+    <div class="box">
+      <h3>🏪 صاحب الشغل (Arbeitgeber)</h3>
+      <label>الاسم والعنوان بالـ PDF</label>
+      <input class="tin" id="sCo">
+      <label>اسم صاحب الشغل للتوقيع</label>
+      <input class="tin" id="sBoss">
+      <label>حد الميني جوب بالشهر (€) — 2026: 603 · من 2027: 633</label>
+      <input class="tin" id="sLimit" style="direction:ltr;text-align:center" placeholder="تلقائي">
+      <div class="row"><button class="btn" id="saveSet">💾 احفظ</button></div>
+    </div>
+  </section>
+</main>
+
+<button class="mic" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3.5"/></svg>اضغط واحكي الساعات</button>
+
+<script>
+/* ===== التخزين ===== */
+const KEY="saat_v1",SKEY="saat_set_v1";
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}}
+const DEF_EMPS=[
+  {id:"majd",name:"Majd Naddaf",ar:"مجد",wage:null,active:true},
+  {id:"faisal",name:"Ahmad Faisal Kashfa",ar:"فيصل",wage:null,active:true}
+];
+let DB=load(KEY,{});            // DB["2026-12-17"]["majd"] = {s:"12:00",e:"18:30",p:30,n:"",c:<created ms>,u:<updated ms>}
+let SET=load(SKEY,null)||{emps:DEF_EMPS,co:"Delux Grill, Hildesheimer Str. 520, 30880 Laatzen",boss:"Noshin",limit:""};
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("ما قدرت احفظ!")}}
+function saveSET(){try{localStorage.setItem(SKEY,JSON.stringify(SET))}catch(e){}}
+
+/* ===== أدوات ===== */
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const keyOf=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayKey=()=>keyOf(new Date());
+const parseKey=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+const DAYS_AR=["الأحد","الإثنين","التلاتا","الأربعا","الخميس","الجمعة","السبت"];
+const DAYS_DE=["So","Mo","Di","Mi","Do","Fr","Sa"];
+const MONTHS_AR=["كانون التاني","شباط","آذار","نيسان","أيار","حزيران","تموز","آب","أيلول","تشرين الأول","تشرين التاني","كانون الأول"];
+const MONTHS_DE=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const dmy=k=>{const d=parseKey(k);return pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()};
+const dmyMs=ms=>{const d=new Date(ms);return pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()};
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3000)}
+const empById=id=>SET.emps.find(e=>e.id===id);
+function minWage(k){return k>="2027-01-01"?14.60:13.90}
+function wageOf(e,k){return e&&e.wage?Number(e.wage):minWage(k)}
+function limitOf(ym){if(SET.limit)return Number(SET.limit);return ym>="2027-01"?633:603}
+const toMin=t=>{if(!t)return null;const[h,m]=t.split(":").map(Number);return h*60+m};
+const hm=m=>pad(Math.floor(m/60)%24)+":"+pad(m%60);
+function durMin(r){if(!r||!r.s||!r.e)return 0;let a=toMin(r.s),b=toMin(r.e);if(b<=a)b+=1440;return Math.max(0,b-a-(r.p||0))}
+const hrs=m=>(Math.round(m/60*100)/100).toFixed(2).replace(".",",");
+function lateDays(k,r){if(!r||!r.c)return 0;const day=parseKey(k);return Math.floor((r.c-day.getTime())/86400000)-1}
+
+/* ===== التحذيرات ===== */
+function checks(k,r){
+  const out=[];if(!r||!r.s||!r.e)return {lvl:"",msgs:["لسا ناقص بداية أو نهاية"]};
+  const gross=(()=>{let a=toMin(r.s),b=toMin(r.e);if(b<=a)b+=1440;return b-a})(),d=durMin(r),p=r.p||0;
+  let lvl="on";
+  if(d>600){out.push("⛔ أكتر من 10 ساعات شغل باليوم — ممنوع (ArbZG)");lvl="bad"}
+  if(gross>540&&p<45){out.push("⚠️ أكتر من 9 ساعات: لازم استراحة 45 دقيقة على الأقل");if(lvl!=="bad")lvl="warn"}
+  else if(gross>360&&p<30){out.push("⚠️ أكتر من 6 ساعات: لازم استراحة 30 دقيقة على الأقل");if(lvl!=="bad")lvl="warn"}
+  if(lateDays(k,r)>7){out.push("⚠️ انسجّل بعد أكتر من 7 أيام (المفروض خلال 7 أيام)");if(lvl!=="bad")lvl="warn"}
+  if(!out.length)out.push("✔ تمام");
+  return {lvl,msgs:out};
+}
+function monthStats(ym,id){
+  let m=0,days=0,euro=0;
+  Object.keys(DB).filter(k=>k.startsWith(ym)).forEach(k=>{const r=DB[k][id];if(r&&r.s&&r.e){const d=durMin(r);m+=d;days++;euro+=d/60*wageOf(empById(id),k)}});
+  return {m,days,euro:Math.round(euro*100)/100};
+}
+
+/* ===== شاشة اليوم ===== */
+let cur=todayKey();
+function rec(k,id){return DB[k]&&DB[k][id]}
+function setRec(k,id,patch){
+  DB[k]=DB[k]||{};const now=Date.now();
+  const r=DB[k][id]||(DB[k][id]={s:"",e:"",p:0,n:"",c:now});
+  Object.assign(r,patch);r.u=now;saveDB();
+}
+function delRec(k,id){if(DB[k]){delete DB[k][id];if(!Object.keys(DB[k]).length)delete DB[k];saveDB()}}
+function drawToday(){
+  const d=parseKey(cur),isT=cur===todayKey();
+  $("dTitle").textContent=(isT?"اليوم · ":"")+DAYS_AR[d.getDay()]+" "+d.getDate()+" "+MONTHS_AR[d.getMonth()];
+  $("dSub").textContent=dmy(cur);
+  $("nextD").disabled=cur>=todayKey();
+  const age=Math.floor((parseKey(todayKey())-d)/86400000);
+  const pn=$("pastNote");pn.hidden=age<=0;pn.className="pastnote"+(age>7?" bad":"");
+  pn.innerHTML=age>7?"⚠️ هاد اليوم صارله أكتر من 7 أيام. القانون بيطلب التسجيل خلال 7 أيام. سجّل بس الساعات الحقيقية، وتاريخ التسجيل الحقيقي بيطلع بالـ PDF.":"📝 هاد يوم فات (لسا ضمن الـ 7 أيام). سجّل الساعات الحقيقية، وتاريخ التسجيل بينحفظ لحاله.";
+  const box=$("emps");box.innerHTML="";
+  const ids=Object.keys(DB[cur]||{});
+  ids.forEach(id=>{
+    const e=empById(id)||{id,name:id,ar:id},r=DB[cur][id],ch=checks(cur,r),dm=durMin(r);
+    const c=document.createElement("div");c.className="emp "+ch.lvl;
+    c.innerHTML=`<div class="eh"><div><div class="nm"></div><div class="hint" dir="ltr" style="text-align:right"></div></div><div class="dur">${dm?hrs(dm)+" h":"—"}</div></div>
+      <div class="times"><div><label>بدأ (Beginn)</label><input type="time" lang="de" data-f="s"></div><div><label>خلّص (Ende)</label><input type="time" lang="de" data-f="e"></div>
+      <div class="pause"><button data-p="15">＋</button><span>استراحة: <b dir="ltr">${r.p||0}</b> دقيقة</span><button data-p="-15">－</button></div></div>
+      <div class="msg"></div><input class="note" placeholder="ملاحظة (اختياري)"><div class="meta"></div>
+      <div class="row"><button class="btn red small" data-x>🗑 احذف هالتسجيل</button></div>`;
+    c.querySelector(".nm").textContent=e.ar||e.name;c.querySelector(".hint").textContent=e.name;
+    c.querySelector(".msg").innerHTML=ch.msgs.map(esc).join("<br>");
+    const ld=lateDays(cur,r);
+    c.querySelector(".meta").innerHTML="انسجّل بتاريخ: "+dmyMs(r.c)+(ld>0?` <span class="late">· تسجيل لاحق (${ld} يوم بعد)</span>`:"");
+    c.querySelectorAll("input[type=time]").forEach(inp=>{inp.value=r[inp.dataset.f]||"";inp.onchange=()=>{setRec(cur,id,{[inp.dataset.f]:inp.value});drawToday()}});
+    c.querySelectorAll("button[data-p]").forEach(b=>b.onclick=()=>{setRec(cur,id,{p:Math.max(0,(r.p||0)+Number(b.dataset.p))});drawToday()});
+    const n=c.querySelector(".note");n.value=r.n||"";n.oninput=()=>{r.n=n.value;r.u=Date.now();saveDB()};
+    let arm=false;c.querySelector("[data-x]").onclick=ev=>{if(!arm){arm=true;ev.target.textContent="⚠️ متأكد؟ اكبس كمان مرة";setTimeout(()=>{arm=false;ev.target.textContent="🗑 احذف هالتسجيل"},4000);return}delRec(cur,id);drawToday()};
+    box.appendChild(c);
+  });
+  const aw=$("addw");aw.innerHTML="";
+  SET.emps.filter(e=>e.active!==false&&!ids.includes(e.id)).forEach(e=>{const b=document.createElement("button");b.className="btn sec";b.textContent="➕ "+(e.ar||e.name);b.onclick=()=>{setRec(cur,e.id,{});drawToday()};aw.appendChild(b)});
+  if(!aw.children.length)aw.innerHTML='<span class="hint">كل العمال مسجّلين لهاليوم</span>';
+}
+function shiftDay(n){const d=parseKey(cur);d.setDate(d.getDate()+n);const k=keyOf(d);if(k>todayKey())return;cur=k;drawToday()}
+$("prevD").onclick=()=>shiftDay(-1);$("nextD").onclick=()=>shiftDay(1);
+
+/* ===== فهم الكلام: "مجد من اتناعش لستة ونص، فيصل من خمسة لحداعش بالليل، استراحة نص ساعة" ===== */
+function norm(s){
+  return s.toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g,"")
+    .replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+    .replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c))
+    .replace(/[−–—]/g,"-").replace(/(\d)\s*[:٫.]\s*(\d\d)/g,"$1:$2")
+    .replace(/(^|\s)(لل|ل)(?=\d)/g,"$1ل ").replace(/(^|\s)(من)(?=\d)/g,"$1من ")
+    .replace(/(\d)\s*-\s*(\d)/g,"$1 ل $2")
+    .replace(/[،؛,;!?؟.]/g," ").replace(/\s+/g," ").trim();
+}
+const NUMW={"صفر":0,"واحد":1,"وحده":1,"اتنين":2,"اثنين":2,"تنين":2,"تلاته":3,"ثلاثه":3,"تلات":3,"اربعه":4,"اربع":4,"خمسه":5,"خمس":5,"سته":6,"ست":6,"سبعه":7,"سبع":7,"تمانيه":8,"ثمانيه":8,"تمان":8,"ثمان":8,"تسعه":9,"تسع":9,"عشره":10,"عشر":10,
+ "احدعش":11,"حدعش":11,"احدعشر":11,"احداعش":11,"حداعش":11,"حداشر":11,"احداشر":11,
+ "اطنعش":12,"اتنعش":12,"اثنعش":12,"اتناعش":12,"اتناشر":12,"اطناشر":12,"اثناعشر":12,"طنعش":12};
+const FROM=["من","بلش","بدا","بدء","ابتدا","اجا","فات"],TO=["ل","لل","لـ","للساعه","لساعه","لحد","لعند","الى","حتى","لغايه","طلع","روح","خلص"];
+const PM=["بالليل","الليل","ليلا","مسا","المسا","مساء","بالمسا","العصر","عصرا","الظهر","ظهرا"],AM=["الصبح","صباحا","بالصبح","صبح"];
+const PAUSEW=["استراحه","استراحة","بريك","break","pause","بوزه","راحه"];
+function stripW(t){let x=t;if(x.length>2&&x.startsWith("و")&&NUMW[x]===undefined)x=x.slice(1);if(x.length>3&&x.startsWith("ال"))x=x.slice(2);return x}
+function empAliases(e){const a=new Set();[e.ar,e.name].forEach(n=>{if(!n)return;norm(n).split(" ").forEach(w=>{if(w.length>=2)a.add(stripW(w))})});return [...a]}
+function readClock(T,i){
+  // [hours, minutes, next, explicitAmPm]
+  let j=i;if(T[j]==="الساعه"||T[j]==="ساعه"||T[j]==="بالساعه")j++;
+  let w=T[j];if(w===undefined)return null;
+  let h=null,m=0;
+  let mm=w.match(/^(\d{1,2}):(\d{2})$/);
+  if(mm){h=+mm[1];m=+mm[2];j++}
+  else if(/^\d{1,2}$/.test(w)){h=+w;j++}
+  else{const a=w.replace(/^و/,"");if(NUMW[w]!==undefined){h=NUMW[w];j++}else if(NUMW[a]!==undefined&&w!==a){h=NUMW[a];j++}else if(w==="نص"&&T[j+1]==="الليل"){return [24,0,j+2,true]}}
+  if(h===null||h>24)return null;
+  const n1=T[j],n2=T[j+1];
+  if(n1==="ونص"||n1==="ونصف"){m=30;j++}else if(n1==="و"&&(n2==="نص"||n2==="نصف")){m=30;j+=2}
+  else if(n1==="وربع"){m=15;j++}else if(n1==="وتلت"||n1==="وثلث"){m=20;j++}
+  else if(n1==="الا"&&n2==="ربع"){h=h-1;m=45;j+=2}else if(n1==="الا"&&(n2==="تلت"||n2==="ثلث")){h=h-1;m=40;j+=2}
+  let ap=null;const t=T[j]&&stripW(T[j]);
+  if(T[j]&&(PM.includes(T[j])||PM.includes(t))){ap="pm";j++}else if(T[j]&&(AM.includes(T[j])||AM.includes(t))){ap="am";j++}
+  if(ap==="pm"&&h<12)h+=12;
+  return [h,m,j,ap];
+}
+function readPause(T,i){
+  let j=i,w=T[j];if(w===undefined)return null;
+  if(w==="بدون"||w==="بلا"||w==="ما"&&T[j+1]==="في")return [0,j+1];
+  if(w==="نص"&&(T[j+1]==="ساعه"))return [30,j+2];
+  if(w==="ربع"&&(T[j+1]==="ساعه"))return [15,j+2];
+  if((w==="تلت"||w==="ثلث")&&T[j+1]==="ساعه")return [20,j+2];
+  if(w==="ساعه"){if(T[j+1]==="ونص")return [90,j+2];return [60,j+1]}
+  if(w==="ساعتين")return [120,j+1];
+  let n=null;if(/^\d+$/.test(w))n=+w;else if(NUMW[w]!==undefined)n=NUMW[w];else if(w==="عشرين")n=20;else if(w==="تلاتين"||w==="ثلاثين")n=30;else if(w==="خمسه"&&T[j+1]==="واربعين")return [45,j+2];else if(w==="خمس"&&T[j+1]==="واربعين")return [45,j+2];else if(w==="خمسطعش"||w==="خمستعش"||w==="خمستاشر")n=15;
+  if(n===null)return null;j++;
+  if(T[j]==="دقيقه"||T[j]==="دقايق"||T[j]==="دقيقة"||T[j]==="min"||T[j]==="minuten")j++;
+  return [n,j];
+}
+/* بيحوّل الساعات لدوام مطعم بيفتح 12: "من 5 لـ 11" يعني 17:00 – 23:00 */
+function fixShift(s,e){
+  let [sh,sm,,sap]=s;
+  if(sap===null){if(sh>=1&&sh<=9)sh+=12}
+  let start=sh*60+sm;
+  if(!e)return [start,null];
+  let [eh,em,,eap]=e;
+  let end=eh*60+em;
+  if(eap===null){
+    if(end<=start&&eh<12&&(eh+12)*60+em>start)end=(eh+12)*60+em;     // "لـ 6" بعد "12" = 18:00
+    else if(eh===12&&em===0&&start>12*60)end=24*60;                    // "لـ 12" بالليل = 24:00
+  }
+  return [start,end%1440===0&&end>0?1440:end];
+}
+const t24=m=>m===1440?"24:00":hm(m);
+function parseSpeech(text){
+  const T=norm(text).split(" ").filter(Boolean);
+  const res={},order=[];let curE=null,mode=null,allPause=null,pendingTimes=[];
+  const aliases=SET.emps.map(e=>[e,empAliases(e)]);
+  const flush=()=>{if(!curE)return;const r=res[curE.id]||(res[curE.id]={});if(pendingTimes.length&&!r.s){r._s=pendingTimes[0];if(pendingTimes[1])r._e=pendingTimes[1]}pendingTimes=[]};
+  for(let i=0;i<T.length;){
+    const w=stripW(T[i]);
+    const hit=aliases.find(([e,al])=>al.includes(w));
+    if(hit){flush();curE=hit[0];if(!order.includes(curE.id))order.push(curE.id);res[curE.id]=res[curE.id]||{};mode=null;i++;continue}
+    if(PAUSEW.includes(T[i])||PAUSEW.includes(w)){
+      const p=readPause(T,i+1)||(T[i+1]==="بدون"?[0,i+2]:null);
+      if(p){if(curE&&res[curE.id]&&(res[curE.id]._s||pendingTimes.length))res[curE.id].p=p[0];else allPause=p[0];i=p[1];continue}
+      i++;continue}
+    if((T[i]==="بدون"||T[i]==="بلا")&&T[i+1]&&PAUSEW.includes(stripW(T[i+1]))){if(curE)res[curE.id].p=0;else allPause=0;i+=2;continue}
+    if(T[i]==="الكل"||T[i]==="للكل"||T[i]==="كلهم"){curE=null;i++;continue}
+    // "لستة" / "لحداعش" / "للتمانيه" = لـ + رقم
+    {const m=T[i].match(/^(لل|ل)(.+)$/);if(m&&!TO.includes(T[i])){const rest=m[2].replace(/^ساعه$/,"");if(NUMW[rest]!==undefined||NUMW[stripW(rest)]!==undefined){mode="e";T[i]=NUMW[rest]!==undefined?rest:stripW(rest);continue}}}
+    {const m=T[i].match(/^من(.+)$/);if(m&&NUMW[m[2-1]]!==undefined){mode="s";T[i]=m[1];continue}}
+    if(FROM.includes(T[i])){mode="s";i++;continue}
+    if(TO.includes(T[i])||TO.includes(w)){mode="e";i++;continue}
+    const c=readClock(T,i);
+    if(c&&curE){const r=res[curE.id];
+      if(mode==="s"){r._s=c}else if(mode==="e"){r._e=c}else pendingTimes.push(c);
+      mode=null;i=c[2];continue}
+    i++;
+  }
+  flush();
+  const out={};
+  order.forEach(id=>{const r=res[id];if(!r._s)return;const [s,e]=fixShift(r._s,r._e);
+    out[id]={s:t24(s)==="24:00"?"00:00":hm(s),e:e===null?"":(e===1440?"00:00":hm(e)),p:r.p!==undefined?r.p:(allPause!==null?allPause:undefined)}});
+  if(allPause!==null)Object.keys(out).forEach(id=>{if(out[id].p===undefined)out[id].p=allPause});
+  return {vals:out,heard:order,unknownNames:[]};
+}
+function applyText(text,alts){
+  let best=parseSpeech(text),bt=text;
+  (alts||[]).forEach(t=>{const p=parseSpeech(t);if(Object.keys(p.vals).length>Object.keys(best.vals).length){best=p;bt=t}});
+  const R=$("result"),ids=Object.keys(best.vals);
+  if(!ids.length){R.innerHTML=`<span class="bad">ما فهمت 😕</span><br>سمعت: «${esc(bt)}»<br>جرّب: «مجد من اتناعش لستة، فيصل من خمسة لحداعش»<br><span class="hint">الأسماء اللي بعرفها: ${SET.emps.map(e=>esc(e.ar||e.name)).join("، ")}</span>`;return}
+  ids.forEach(id=>{const v=best.vals[id],patch={s:v.s};if(v.e)patch.e=v.e;if(v.p!==undefined)patch.p=v.p;setRec(cur,id,patch)});
+  drawToday();
+  R.innerHTML=`<div>سمعت: «${esc(bt)}»</div>`+ids.map(id=>{const e=empById(id),r=rec(cur,id),ch=checks(cur,r);
+    return `<div class="${ch.lvl==="on"?"ok":"bad"}">${ch.lvl==="on"?"✔":"⚠️"} ${esc(e.ar||e.name)}: <b dir="ltr">${r.s||"?"} – ${r.e||"?"}</b>${r.p?" · استراحة "+r.p+" د":""} = <b dir="ltr">${hrs(durMin(r))} h</b></div>`}).join("")+
+    `<div class="hint">تأكد من الأوقات، وإذا في غلط عدّله بالخانات فوق.</div>`;
+}
+$("fromText").onclick=()=>applyText($("txt").value);
+$("mic").onclick=()=>{
+  if(window.App&&App.listen){App.listen();return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast("الميكروفون مو متاح هون — اكتب بالمربع");$("txt").focus();return}
+  const r=new SR();r.lang="ar";r.maxAlternatives=5;r.onresult=e=>window.onSpeech([...e.results[0]].map(x=>x.transcript));r.onerror=()=>window.onSpeechError("err");r.start();toast("🎙️ احكي هلق…");
+};
+window.onSpeech=function(list){if(!list||!list.length)return;showView("today",true);$("txt").value=list[0];applyText(list[0],list.slice(1));$("result").scrollIntoView({behavior:"smooth",block:"center"})};
+window.onSpeechError=function(k){if(k==="nomic"){toast("ما في برنامج تعرّف على الصوت — اكتب بالمربع");$("txt").focus()}else if(k!=="cancel")toast("ما سمعت منيح، جرّب كمان مرة")};
+
+/* ===== السجل الشهري ===== */
+function monthsList(){const s=new Set(Object.keys(DB).map(k=>k.slice(0,7)));s.add(todayKey().slice(0,7));return [...s].sort().reverse()}
+function drawLog(){
+  const box=$("months");box.innerHTML="";
+  monthsList().forEach(ym=>{
+    const [y,m]=ym.split("-").map(Number),lim=limitOf(ym);
+    const w=document.createElement("div");w.className="month";
+    w.innerHTML=`<h3>📅 ${MONTHS_AR[m-1]} ${y} <small class="hint">(${MONTHS_DE[m-1]})</small></h3><div class="hint">حد الميني جوب: ${lim} € بالشهر</div>`;
+    const ids=new Set(SET.emps.filter(e=>e.active!==false).map(e=>e.id));
+    Object.keys(DB).filter(k=>k.startsWith(ym)).forEach(k=>Object.keys(DB[k]).forEach(id=>ids.add(id)));
+    ids.forEach(id=>{
+      const e=empById(id)||{id,name:id,ar:id},st=monthStats(ym,id),pct=Math.min(100,st.euro/lim*100);
+      const left=Math.max(0,lim-st.euro),leftH=left/wageOf(e,ym+"-28");
+      const s=document.createElement("div");s.className="ms";
+      s.innerHTML=`<div class="top"><b></b><span><b dir="ltr">${hrs(st.m)} h</b> · ${st.days} يوم · <span dir="ltr">${st.euro.toFixed(2).replace(".",",")} €</span></span></div>
+        <div class="bar"><i class="${pct>=100?"b":pct>=85?"w":""}" style="width:${pct}%"></i></div>
+        <div class="hint">${st.euro>lim?`<span style="color:var(--bad);font-weight:700">⛔ طلع فوق حد الميني جوب بـ ${(st.euro-lim).toFixed(2).replace(".",",")} € — احكي مع المستشار الضريبي</span>`:`باقي لحد الميني جوب: ${left.toFixed(2).replace(".",",")} € (تقريبًا ${hrs(leftH*60)} ساعة)`}</div>
+        <div class="row"><button class="btn small" data-a="pdf">⬇️ PDF</button><button class="btn small sec" data-a="t">📋 الأيام</button></div>
+        <div class="tbl" hidden><table><thead><tr><th>Datum</th><th>Beginn</th><th>Ende</th><th>Pause</th><th>Dauer</th><th>aufgezeichnet</th></tr></thead><tbody></tbody></table></div>`;
+      s.querySelector(".top b").textContent=(e.ar?e.ar+" · ":"")+e.name;
+      const tb=s.querySelector("tbody");
+      Object.keys(DB).filter(k=>k.startsWith(ym)&&DB[k][id]).sort().forEach(k=>{const r=DB[k][id],tr=document.createElement("tr"),ld=lateDays(k,r);
+        tr.innerHTML=`<td>${dmy(k).slice(0,6)}</td><td>${r.s||"–"}</td><td>${r.e||"–"}</td><td>${r.p||0}</td><td>${hrs(durMin(r))}</td><td class="${ld>7?"b":ld>0?"l":""}">${dmyMs(r.c)}</td>`;
+        tr.onclick=()=>{cur=k;showView("today")};tb.appendChild(tr)});
+      s.querySelector('[data-a="t"]').onclick=()=>{const t=s.querySelector(".tbl");t.hidden=!t.hidden};
+      s.querySelector('[data-a="pdf"]').onclick=()=>exportPdf(ym,id);
+      w.appendChild(s);
+    });
+    const r=document.createElement("div");r.className="row";r.innerHTML='<button class="btn small sec">⬇️ CSV لكل العمال</button>';
+    r.firstChild.onclick=()=>exportCsv(ym);w.appendChild(r);
+    box.appendChild(w);
+  });
+}
+function exportPdf(ym,id){
+  const [y,m]=ym.split("-").map(Number),e=empById(id)||{name:id},n=new Date(y,m,0).getDate(),st=monthStats(ym,id);
+  const rows=[];
+  for(let d=1;d<=n;d++){const k=ym+"-"+pad(d),r=DB[k]&&DB[k][id],wd=parseKey(k).getDay();
+    if(r&&r.s){const ld=lateDays(k,r);rows.push({c:[DAYS_DE[wd]+" "+pad(d)+"."+pad(m)+".",r.s,r.e||"",String(r.p||0),hrs(durMin(r)),dmyMs(r.c),r.n||""],red:[false,false,false,false,false,ld>7,false]})}
+    else rows.push({c:[DAYS_DE[wd]+" "+pad(d)+"."+pad(m)+".","","","","","",""],shade:wd===0||wd===6})}
+  rows.push({c:["Summe","","","",hrs(st.m),"",""],bold:true});
+  const wage=wageOf(e,ym+"-28");
+  const data={file:"Arbeitszeitnachweis_"+e.name.replace(/\s+/g,"_")+"_"+ym+".pdf",landscape:false,
+    title:"Arbeitszeitnachweis (§ 17 MiLoG)",
+    lines:["Arbeitgeber: "+SET.co,"Arbeitnehmer/in: "+e.name+"     Beschäftigung: Minijob","Monat: "+MONTHS_DE[m-1]+" "+y],
+    cols:[{name:"Datum",w:1.15},{name:"Beginn",w:.8},{name:"Ende",w:.8},{name:"Pause (Min.)",w:.85},{name:"Dauer (Std.)",w:.85},{name:"aufgezeichnet am",w:1.15},{name:"Bemerkung",w:1.6,align:"l"}],
+    rows,
+    foot:["Summe Arbeitsstunden: "+hrs(st.m)+" Std.   ×   Stundenlohn: "+wage.toFixed(2).replace(".",",")+" €   =   Bruttolohn: "+st.euro.toFixed(2).replace(".",",")+" €",
+          "Minijob-Verdienstgrenze "+y+": "+limitOf(ym)+" € / Monat. Dauer = Ende – Beginn – Pause. \"aufgezeichnet am\" = Datum der Erfassung."],
+    signs:["Datum, Unterschrift Arbeitnehmer/in","Datum, Unterschrift Arbeitgeber ("+SET.boss+")"]};
+  if(window.App&&App.savePdf)App.savePdf(JSON.stringify(data));else toast("الـ PDF بيشتغل جوا التطبيق على الموبايل");
+}
+function exportCsv(ym){
+  const lines=[["Mitarbeiter","Datum","Beginn","Ende","Pause (Min)","Dauer (Std)","Stundenlohn","Betrag","aufgezeichnet am","Bemerkung"].join(";")];
+  Object.keys(DB).filter(k=>k.startsWith(ym)).sort().forEach(k=>Object.keys(DB[k]).forEach(id=>{const r=DB[k][id],e=empById(id)||{name:id},w=wageOf(e,k),d=durMin(r);
+    lines.push([e.name,dmy(k),r.s||"",r.e||"",r.p||0,hrs(d),w.toFixed(2).replace(".",","),(d/60*w).toFixed(2).replace(".",","),r.c?dmyMs(r.c):"",(r.n||"").replace(/[;\r\n]+/g," ")].join(";"))}));
+  const name="Arbeitszeiten_Delux_Grill_"+ym+".csv",text=lines.join("\r\n");
+  if(window.App&&App.saveText)App.saveText(name,"text/csv",text);
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"}));a.download=name;a.click()}
+}
+
+/* ===== الإعدادات ===== */
+function drawSet(){
+  $("sCo").value=SET.co;$("sBoss").value=SET.boss;$("sLimit").value=SET.limit||"";
+  const L=$("empSet");L.innerHTML="";
+  SET.emps.forEach((e,i)=>{const d=document.createElement("div");d.className="er";
+    d.innerHTML=`<input data-k="name" dir="ltr"><input data-k="ar"><input class="n" data-k="wage" inputmode="decimal" placeholder="تلقائي"><button class="btn red small">🗑</button>`;
+    d.querySelectorAll("input").forEach(x=>{x.value=e[x.dataset.k]??"";x.onchange=()=>{let v=x.value.trim();if(x.dataset.k==="wage")v=v?Number(v.replace(",",".")):null;e[x.dataset.k]=v;saveSET()}});
+    let arm=false;d.querySelector("button").onclick=ev=>{if(!arm){arm=true;ev.target.textContent="⚠️";setTimeout(()=>{arm=false;ev.target.textContent="🗑"},4000);return}
+      const used=Object.values(DB).some(x=>x[e.id]);if(used){e.active=false;toast("العامل إله ساعات محفوظة: خبّيته من اليوم بس سجله بضل")}else SET.emps.splice(i,1);saveSET();drawSet()};
+    if(e.active===false){d.style.opacity=".5";d.querySelector("button").textContent="↩";d.querySelector("button").onclick=()=>{e.active=true;saveSET();drawSet()}}
+    L.appendChild(d)});
+}
+$("addEmp").onclick=()=>{SET.emps.push({id:"e"+Date.now(),name:"",ar:"",wage:null,active:true});saveSET();drawSet();const ins=$("empSet").querySelectorAll('input[data-k="name"]');ins[ins.length-1].focus()};
+$("saveSet").onclick=()=>{SET.co=$("sCo").value.trim()||SET.co;SET.boss=$("sBoss").value.trim()||"Noshin";const l=$("sLimit").value.trim();SET.limit=l?Number(l.replace(",",".")):"";saveSET();toast("💾 انحفظت")};
+
+/* ===== التنقل ===== */
+let view="today";
+function showView(v,keep){
+  view=v;[["today","tToday","vToday"],["log","tLog","vLog"],["set","tSet","vSet"]].forEach(([n,t,s])=>{$(t).classList.toggle("on",n===v);$(s).hidden=n!==v});
+  if(v==="today")drawToday();if(v==="log")drawLog();if(v==="set")drawSet();
+  if(!keep)window.scrollTo(0,0);
+}
+$("tToday").onclick=()=>{cur=todayKey();showView("today")};$("tLog").onclick=()=>showView("log");$("tSet").onclick=()=>showView("set");
+window.appBack=function(){if(view!=="today"){showView("today");return true}if(cur!==todayKey()){cur=todayKey();drawToday();return true}return false};
+let lastToday=todayKey();
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const t=todayKey();if(t!==lastToday){if(cur===lastToday)cur=t;lastToday=t;if(view==="today")drawToday()}});
+showView("today");
+</script>
+</body>
+</html>
