@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>حرارة برّادات Delux Grill</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#15202b;--muted:#5d6b78;--line:#dfe4ea;--blue:#1565c0;--blue2:#0d47a1;--ok:#1b8a3a;--okbg:#e7f6ec;--warn:#b26a00;--warnbg:#fff4dc;--bad:#c62828;--badbg:#fde8e8;--late:#6a3fb5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Noto Sans Arabic","Segoe UI",Tahoma,sans-serif}
+body{padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:10px 14px 0;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+header h1{margin:0 0 8px;font-size:1.15rem}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:transparent;color:#cfe0ff;font-weight:600;font-size:1rem;font-family:inherit;padding:10px 4px;border-bottom:4px solid transparent}
+nav button.on{color:#fff;border-bottom-color:#fff}
+main{padding:12px;max-width:700px;margin:0 auto}
+.day{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.day button{width:52px;height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:1.4rem}
+.day .dt{flex:1;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px}
+.day .dt b{display:block;font-size:1.15rem}
+.day .dt small{color:var(--muted)}
+.pastnote{background:#f1eaff;color:var(--late);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:.92rem}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:560px){.grid{grid-template-columns:1fr 1fr}}
+.fr{background:var(--card);border-radius:16px;border:2px solid var(--line);padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.fr .nm{font-weight:700;font-size:1.15rem;direction:ltr;text-align:right}
+.fr .ar{color:var(--muted);font-size:.85rem}
+.fr .tag{font-size:.78rem;padding:2px 8px;border-radius:20px;background:#eef3fb;color:var(--blue2);justify-self:start}
+.fr.ok{border-color:#9fd8b1;background:var(--okbg)}
+.fr.warn{border-color:#f2c46b;background:var(--warnbg)}
+.fr.bad{border-color:var(--bad);background:var(--badbg)}
+.ctl{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.ctl button{width:58px;height:58px;border-radius:14px;border:0;background:var(--blue);color:#fff;font-size:1.8rem;font-weight:700}
+.ctl input{flex:1;min-width:0;height:58px;border-radius:14px;border:2px solid var(--line);text-align:center;font-weight:700;font-size:1.7rem;font-family:inherit;direction:ltr;background:#fff}
+.msg{grid-column:1/-1;font-size:.9rem;font-weight:600}
+.fr.bad .msg{color:var(--bad)}.fr.warn .msg{color:var(--warn)}.fr.ok .msg{color:var(--ok)}
+.late{color:var(--late);font-weight:700;font-size:.8rem}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:12px}
+.box h3{margin:0 0 8px;font-size:1.05rem}
+textarea,.tin{width:100%;border:2px solid var(--line);border-radius:12px;padding:10px;font-size:1rem;font-family:inherit;background:#fff;color:var(--ink)}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-weight:700;font-size:1rem;font-family:inherit;background:var(--blue);color:#fff;cursor:pointer}
+.btn.sec{background:#e8eef7;color:var(--blue2)}
+.btn.green{background:var(--ok)}
+.btn.small{padding:8px 12px;font-size:.92rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.result{margin-top:10px;font-size:.95rem}
+.result .ok{color:var(--ok)}.result .bad{color:var(--bad)}
+.mic{position:fixed;left:12px;right:12px;bottom:12px;z-index:9;height:82px;border:0;border-radius:24px;background:linear-gradient(#e53935,#b71c1c);color:#fff;font-weight:800;font-size:1.35rem;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 6px 18px rgba(183,28,28,.45)}
+.mic svg{width:34px;height:34px}
+.mic:active{transform:translateY(2px)}
+.month{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.month h3{margin:0;font-size:1.15rem}
+.month .sum{color:var(--muted);font-size:.9rem;margin:4px 0 8px}
+.tbl{direction:ltr;overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.85rem;direction:ltr}
+th,td{border-bottom:1px solid var(--line);padding:6px 5px;text-align:center;white-space:nowrap}
+th{background:#eef3fb;font-size:.75rem}
+td:first-child,th:first-child{position:sticky;left:0;background:#fff;font-weight:700;z-index:1}
+th:first-child{background:#eef3fb}
+td.b{color:var(--bad);font-weight:700}td.w{color:var(--warn);font-weight:700}td.l{color:var(--late)}
+tr.miss td{background:#fafafa;color:#aaa}
+tr.today td{background:#eaf2ff}
+tr{cursor:pointer}
+.set label{display:block;margin:10px 0 4px;font-weight:600}
+.lim{display:grid;grid-template-columns:1fr 80px 80px;gap:6px;align-items:center;margin:6px 0}
+.lim input{width:100%;padding:8px;border:2px solid var(--line);border-radius:10px;text-align:center;font-weight:600;font-size:1rem;direction:ltr}
+.lim span{direction:ltr;text-align:right;font-weight:600}
+.hint{color:var(--muted);font-size:.88rem}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;z-index:20;font-size:.95rem;max-width:90%;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌡️ حرارة برّادات Delux Grill</h1>
+  <nav>
+    <button id="tToday" class="on">اليوم</button>
+    <button id="tLog">السجل</button>
+    <button id="tSet">⚙️ الإعدادات</button>
+  </nav>
+</header>
+
+<main>
+  <!-- اليوم -->
+  <section id="vToday">
+    <div class="day">
+      <button id="prevD" aria-label="اليوم اللي قبل">›</button>
+      <div class="dt"><b id="dTitle">—</b><small id="dSub"></small></div>
+      <button id="nextD" aria-label="اليوم اللي بعد">‹</button>
+    </div>
+    <div class="pastnote" id="pastNote" hidden>📝 هاد يوم فات: أي رقم بتسجله هون بيتعلّم <b>«تعبئة لاحقة»</b> (Nachtrag). سجّل بس الرقم اللي قسته فعلًا.</div>
+    <div class="grid" id="grid"></div>
+
+    <div class="box">
+      <h3>📝 ملاحظات اليوم</h3>
+      <textarea id="note" rows="2" placeholder="مثلًا: نظّفنا براد اللحمة، الحرارة طلعت شوي"></textarea>
+    </div>
+
+    <div class="box">
+      <h3>⌨️ إذا الميكروفون ما اشتغل اكتب هون</h3>
+      <textarea id="txt" rows="3" placeholder="بيتزا فوق 3، بيتزا تحت 4، السلطة 3.5، الخضرة، المشروبات، إيفيس، فريزر السناك ناقص 18، فريزر اللحمة ناقص 17"></textarea>
+      <div class="row"><button class="btn" id="fromText">✅ سجّل من النص</button></div>
+      <div class="result" id="result"></div>
+    </div>
+  </section>
+
+  <!-- السجل -->
+  <section id="vLog" hidden>
+    <div id="months"></div>
+  </section>
+
+  <!-- الإعدادات -->
+  <section id="vSet" hidden class="set">
+    <div class="box">
+      <h3>📄 معلومات القائمة (PDF)</h3>
+      <label>الاسم بخانة التوقيع (Unterschrift)</label>
+      <input class="tin" id="sSign">
+      <label>المكان (Bereich)</label>
+      <input class="tin" id="sArea">
+    </div>
+    <div class="box">
+      <h3>🌡️ الحدود المسموحة (°C)</h3>
+      <p class="hint">برا هالحدود بيطلع تنبيه أحمر. للفريزر: بين الحد الأعلى و«حد التحمّل» بيطلع تنبيه برتقالي (ارتفاع قصير مسموح)، وفوقه أحمر.</p>
+      <div class="lim"><b>البراد</b><b style="text-align:center">أدنى</b><b style="text-align:center">أعلى</b></div>
+      <div id="lims"></div>
+      <label>حد التحمّل للفريزر (ارتفاع قصير)</label>
+      <input class="tin" id="sTol" style="direction:ltr;text-align:center">
+      <div class="row"><button class="btn" id="saveSet">💾 احفظ</button><button class="btn sec" id="resetSet">↺ رجّع الأصل</button></div>
+    </div>
+    <div class="box">
+      <h3>💾 نسخة احتياطية</h3>
+      <p class="hint">البيانات محفوظة على الموبايل. إذا بدك نسخة احتياطية، نزّل ملف CSV لكل شهر من «السجل».</p>
+    </div>
+  </section>
+</main>
+
+<button class="mic" id="mic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3.5"/></svg>اضغط واحكي الحرارة</button>
+
+<script>
+/* ===== البرّادات ===== */
+const FRIDGES=[
+ {id:"pizzaO",name:"Pizza oben",ar:"بيتزا فوق",fz:false,al:[["بيتزا","فوق"],["بيتزا","فوقاني"],["بيتزا","فوقانيه"],["بيتزا","اوبن"],["pizza","oben"]]},
+ {id:"pizzaU",name:"Pizza unten",ar:"بيتزا تحت",fz:false,al:[["بيتزا","تحت"],["بيتزا","تحتاني"],["بيتزا","تحتانيه"],["بيتزا","اونتن"],["pizza","unten"]]},
+ {id:"efes",name:"Ge / Efes",ar:"إيفيس",fz:false,al:[["ايفيس"],["افيس"],["ايفس"],["افس"],["efes"],["ge"]]},
+ {id:"getr",name:"Getränke",ar:"المشروبات",fz:false,al:[["مشروبات"],["مشروب"],["مشاريب"],["getranke"],["getraenke"]]},
+ {id:"salat",name:"Salat",ar:"السلطة",fz:false,al:[["سلطه"],["سلطات"],["سلاطه"],["salat"]]},
+ {id:"snack",name:"Snack (-)",ar:"فريزر السناك",fz:true,al:[["سناك"],["سناكات"],["snack"]]},
+ {id:"gem",name:"Gemüse",ar:"الخضرة",fz:false,al:[["خضره"],["خضرا"],["خضار"],["خضراوات"],["gemuse"],["gemuese"]]},
+ {id:"fleisch",name:"Fleisch (-)",ar:"فريزر اللحمة",fz:true,al:[["لحمه"],["لحم"],["لحوم"],["fleisch"]]}
+];
+const DEF_SET={sign:"Noshin",area:"Salle / Küche",tol:-15,lim:{}};
+FRIDGES.forEach(f=>DEF_SET.lim[f.id]=f.fz?[-30,-18]:[0,7]);
+
+/* ===== التخزين (على الموبايل) ===== */
+const KEY="barradat_v1",SKEY="barradat_set_v1";
+function load(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}}
+let DB=load(KEY,{});
+let SET=Object.assign({},DEF_SET,load(SKEY,{}));SET.lim=Object.assign({},DEF_SET.lim,SET.lim||{});
+function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast("ما قدرت احفظ!")}}
+function saveSET(){try{localStorage.setItem(SKEY,JSON.stringify(SET))}catch(e){}}
+
+/* ===== التاريخ ===== */
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const keyOf=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const todayKey=()=>keyOf(new Date());
+const parseKey=k=>{const[a,b,c]=k.split("-").map(Number);return new Date(a,b-1,c)};
+const DAYS_AR=["الأحد","الإثنين","التلاتا","الأربعا","الخميس","الجمعة","السبت"];
+const MONTHS_AR=["كانون التاني","شباط","آذار","نيسان","أيار","حزيران","تموز","آب","أيلول","تشرين الأول","تشرين التاني","كانون الأول"];
+const MONTHS_DE=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+let cur=todayKey();
+
+/* ===== الحالة: أخضر / برتقالي / أحمر ===== */
+function status(f,v){
+  if(v===null||v===undefined||v==="")return "";
+  const [mn,mx]=SET.lim[f.id];
+  if(v<mn)return "bad";
+  if(v<=mx)return "ok";
+  if(f.fz&&v<=SET.tol)return "warn";
+  return "bad";
+}
+function statusMsg(f,v,s){
+  const [mn,mx]=SET.lim[f.id];
+  if(s==="ok")return "✔ ضمن الحد ("+(f.fz?"≤ "+mx:mn+" إلى "+mx)+" °C)";
+  if(s==="warn")return "⚠️ أعلى من "+mx+" °C — ارتفاع قصير مسموح لحد "+SET.tol+" °C، راقبه";
+  if(s==="bad")return v<mn?"⛔ أبرد من اللازم (أقل من "+mn+" °C)":"⛔ برّا الحد! لازم يكون "+(f.fz?"≤ "+mx:"≤ "+mx)+" °C";
+  return "لسا ما تسجّل";
+}
+function fmt(v){return (v===null||v===undefined||v==="")?"":(Math.round(v*10)/10).toString().replace(".",",")}
+
+/* ===== شاشة اليوم ===== */
+function dayRec(k){return DB[k]||{v:{},late:{},note:""}}
+function setVal(k,id,v){
+  const r=DB[k]||(DB[k]={v:{},late:{},note:""});r.late=r.late||{};
+  if(v===null||isNaN(v)){delete r.v[id];delete r.late[id]}
+  else{r.v[id]=Math.round(v*10)/10;if(k!==todayKey())r.late[id]=true;else delete r.late[id]}
+  r.t=Date.now();
+  if(!Object.keys(r.v).length&&!r.note)delete DB[k];
+  saveDB();
+}
+function drawToday(){
+  const d=parseKey(cur),isT=cur===todayKey();
+  $("dTitle").textContent=(isT?"اليوم · ":"")+DAYS_AR[d.getDay()]+" "+d.getDate()+" "+MONTHS_AR[d.getMonth()];
+  $("dSub").textContent=pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear();
+  $("pastNote").hidden=cur>=todayKey();
+  $("nextD").disabled=cur>=todayKey();
+  const r=dayRec(cur),g=$("grid");g.innerHTML="";
+  FRIDGES.forEach(f=>{
+    const v=r.v[f.id],s=status(f,v);
+    const c=document.createElement("div");c.className="fr "+s;
+    c.innerHTML=`<div><div class="nm"></div><div class="ar"></div></div><span class="tag">${f.fz?"❄️ فريزر":"برّاد"}</span>
+      <div class="ctl"><button data-d="1" aria-label="زيد">＋</button><input inputmode="decimal" placeholder="—"><button data-d="-1" aria-label="نقّص">－</button></div>
+      <div class="msg"></div>`;
+    c.querySelector(".nm").textContent=f.name;c.querySelector(".ar").textContent=f.ar;
+    const inp=c.querySelector("input");inp.value=fmt(v);
+    c.querySelector(".msg").textContent=statusMsg(f,v,s);
+    if(r.late&&r.late[f.id]){const l=document.createElement("span");l.className="late";l.textContent=" · تعبئة لاحقة";c.querySelector(".ar").appendChild(l)}
+    c.querySelectorAll("button[data-d]").forEach(b=>b.onclick=()=>{
+      let x=dayRec(cur).v[f.id];if(x===undefined)x=f.fz?SET.lim[f.id][1]:(SET.lim[f.id][1]>4?4:SET.lim[f.id][1]);
+      else x=x+0.5*Number(b.dataset.d);
+      setVal(cur,f.id,x);drawToday();
+    });
+    inp.onchange=()=>{const t=inp.value.trim().replace(",",".").replace("−","-");setVal(cur,f.id,t===""?null:parseFloat(t));drawToday()};
+    g.appendChild(c);
+  });
+  $("note").value=r.note||"";
+}
+$("note").oninput=()=>{const r=DB[cur]||(DB[cur]={v:{},late:{},note:""});r.note=$("note").value;if(!Object.keys(r.v).length&&!r.note)delete DB[cur];saveDB()};
+function shiftDay(n){const d=parseKey(cur);d.setDate(d.getDate()+n);const k=keyOf(d);if(k>todayKey())return;cur=k;drawToday()}
+$("prevD").onclick=()=>shiftDay(-1);$("nextD").onclick=()=>shiftDay(1);
+
+/* ===== فهم الكلام: "بيتزا فوق ثلاثة، السلطة ثلاثة ونص…" ===== */
+function norm(s){
+  return s.toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g,"")
+    .replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي")
+    .replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/[۰-۹]/g,c=>"۰۱۲۳۴۵۶۷۸۹".indexOf(c))
+    .replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u")
+    .replace(/[−–—]/g,"-").replace(/(\d)[٫,](\d)/g,"$1.$2")
+    .replace(/[،؛,;:!?؟.](?!\d)/g," ").replace(/(\d)\s*°?\s*c\b/g,"$1")
+    .replace(/[°]/g," ").replace(/\s+/g," ").trim();
+}
+const NUMW={"صفر":0,"زيرو":0,"واحد":1,"وحده":1,"اتنين":2,"اثنين":2,"اثنان":2,"تنين":2,"ثنين":2,"تلاته":3,"ثلاثه":3,"تلات":3,"ثلاث":3,"اربعه":4,"اربع":4,"خمسه":5,"خمس":5,"سته":6,"ست":6,"سبعه":7,"سبع":7,"تمانيه":8,"ثمانيه":8,"تمان":8,"ثمان":8,"تماني":8,"ثماني":8,"تسعه":9,"تسع":9,"عشره":10,"عشر":10,
+ "احدعش":11,"حدعش":11,"احدعشر":11,"احداعش":11,"احداشر":11,"حداشر":11,
+ "اطنعش":12,"اتنعش":12,"اثنعش":12,"اتناعش":12,"اتناشر":12,"اطناشر":12,"اثناعشر":12,
+ "تلتعش":13,"تلطعش":13,"تلتطعش":13,"تلاتعش":13,"ثلاثطعش":13,"تلتاشر":13,"تلطاشر":13,"ثلاثتعش":13,
+ "اربعتعش":14,"اربعطعش":14,"اربعتاشر":14,"اربعتعشر":14,"اربعطاشر":14,
+ "خمستعش":15,"خمسطعش":15,"خمستاشر":15,"خمسطاشر":15,"خمستعشر":15,
+ "ستعش":16,"سطعش":16,"ستاشر":16,"سطاشر":16,"ستتعش":16,
+ "سبعتعش":17,"سبعطعش":17,"سبعتاشر":17,"سبعطاشر":17,"سبعتعشر":17,
+ "تمنتعش":18,"تمنطعش":18,"تمنتاشر":18,"تمنطاشر":18,"تمانتاشر":18,"تمانطعش":18,"ثمنتعش":18,"ثمانتعش":18,
+ "تسعتعش":19,"تسعطعش":19,"تسعتاشر":19,"تسعطاشر":19,
+ "عشرين":20,"عشرون":20,"خمسه وعشرين":25,"تلاتين":30,"ثلاثين":30};
+const NEG=["ناقص","سالب","مالص","مينوس","minus","نقص","تحت الصفر"];
+const FILLW=["تعبيه","عبي","عبيلي","الناقصه"];
+function stripW(t){let x=t;if(x.length>2&&x.startsWith("و")&&!NUMW[x])x=x.slice(1);if(x.length>3&&x.startsWith("ال"))x=x.slice(2);else if(x.length>3&&x.startsWith("بال"))x=x.slice(3);return x}
+function readNumber(T,i){
+  // returns [value, nextIndex] or null
+  let j=i,neg=false;
+  let w=T[j];
+  if(w&&NEG.includes(stripW(w))){neg=true;j++}
+  if(T[j]==="تحت"&&T[j+1]==="الصفر"){neg=true;j+=2}
+  w=T[j];if(w===undefined)return null;
+  let v=null;
+  const wd=w.replace(/^و(?=\d)/,"");
+  if(/^-?\d+(\.\d+)?$/.test(wd)){v=parseFloat(wd);j++}
+  else{
+    const a=w.replace(/^و/,""),b=T[j+1];
+    // "اربع عشر" / "تمانيه عشر"
+    if(b&&(b==="عشر"||b==="عشره"||b==="طعش"||b==="تعش")&&NUMW[a]!==undefined&&NUMW[a]<10){v=10+NUMW[a];j+=2}
+    else if(NUMW[w]!==undefined){v=NUMW[w];j++}
+    else if(NUMW[a]!==undefined&&w.startsWith("و")&&i===j){v=NUMW[a];j++}
+    else if(w==="نص"||w==="نصف"){return [neg?-0.5:0.5,j+1]}
+  }
+  if(v===null)return null;
+  // و نص / ونص / وربع
+  const n1=T[j],n2=T[j+1];
+  if(n1==="ونص"||n1==="ونصف"){v+=0.5;j++}
+  else if(n1==="و"&&(n2==="نص"||n2==="نصف")){v+=0.5;j+=2}
+  else if(n1==="وربع"){v+=0.25;j++}
+  else if(n1==="الا"&&(n2==="ربع")){v-=0.25;j+=2}
+  if(neg&&v>0)v=-v;
+  if(T[j]==="درجه"||T[j]==="درجات"||T[j]==="c")j++;
+  return [v,j];
+}
+function matchFridge(T,i){
+  for(const len of [2,1]){
+    if(i+len>T.length)continue;
+    const seg=T.slice(i,i+len).map(stripW);
+    for(const f of FRIDGES)for(const a of f.al){if(a.length===len&&a.every((x,k)=>seg[k]===x))return [f,i+len]}
+  }
+  // "البيتزا الفوق" with words in between like "تبع"
+  return null;
+}
+function parseSpeech(text){
+  const T=norm(text).split(" ").filter(Boolean);
+  const items=[];
+  for(let i=0;i<T.length;){
+    const m=matchFridge(T,i);if(m){items.push({f:m[0]});i=m[1];continue}
+    const n=readNumber(T,i);if(n){items.push({n:n[0]});i=n[1];continue}
+    i++;
+  }
+  const out={},order=[];let pending=[],last=null;
+  for(const it of items){
+    if(it.f){
+      if(pending.length&&last!==null){pending.forEach(f=>{out[f.id]=last});pending=[]}
+      pending.push(it.f);order.push(it.f.id);
+    }else{
+      if(pending.length){pending.forEach(f=>{out[f.id]=it.n});pending=[]}
+      last=it.n;
+    }
+  }
+  if(pending.length&&last!==null)pending.forEach(f=>{out[f.id]=last});
+  // الفريزر دايمًا تحت الصفر
+  FRIDGES.forEach(f=>{if(f.fz&&out[f.id]>0)out[f.id]=-out[f.id]});
+  const fill=FILLW.some(w=>T.map(stripW).includes(stripW(w)));
+  return {vals:out,heard:[...new Set(order)],fill};
+}
+function applyText(text,alts){
+  let best=parseSpeech(text),bestText=text;
+  (alts||[]).forEach(t=>{const p=parseSpeech(t);if(Object.keys(p.vals).length>Object.keys(best.vals).length){best=p;bestText=t}});
+  const R=$("result");
+  if(best.fill&&!Object.keys(best.vals).length){
+    R.innerHTML=`<span class="bad">ما بعبّي أرقام من عندي لأيام ما انقاست</span> — هاد بيعتبر تزوير لسجل HACCP. روح عـ «السجل»، اكبس على اليوم الفاضي وسجّل الرقم الحقيقي إذا قسته، بيتعلّم «تعبئة لاحقة».`;
+    return;
+  }
+  const ids=Object.keys(best.vals);
+  if(!ids.length){R.innerHTML=`<span class="bad">ما فهمت ولا رقم 😕</span><br>سمعت: «${esc(bestText)}»<br>جرّب تحكي: «بيتزا فوق تلاتة، السلطة أربعة»`;return}
+  ids.forEach(id=>setVal(cur,id,best.vals[id]));
+  drawToday();
+  const missing=FRIDGES.filter(f=>dayRec(cur).v[f.id]===undefined);
+  R.innerHTML=`<div>سمعت: «${esc(bestText)}»</div>`+
+    FRIDGES.filter(f=>ids.includes(f.id)).map(f=>{const s=status(f,best.vals[f.id]);return `<div class="${s==="ok"?"ok":"bad"}">${s==="ok"?"✔":s==="warn"?"⚠️":"⛔"} ${f.name}: <b dir="ltr">${fmt(best.vals[f.id])} °C</b></div>`}).join("")+
+    (missing.length?`<div class="hint">لسا ناقص: ${missing.map(f=>f.ar).join("، ")}</div>`:`<div class="ok">👍 كل البرّادات تسجّلت لهاليوم</div>`);
+  if(FRIDGES.some(f=>ids.includes(f.id)&&status(f,best.vals[f.id])==="bad"))toast("⛔ في برّاد برّا الحد المسموح!");
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+$("fromText").onclick=()=>applyText($("txt").value);
+$("mic").onclick=()=>{
+  if(window.App&&App.listen){App.listen();return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast("الميكروفون مو متاح هون — اكتب بالمربع");$("txt").focus();return}
+  const r=new SR();r.lang="ar";r.maxAlternatives=5;r.onresult=e=>{const a=[...e.results[0]].map(x=>x.transcript);window.onSpeech(a)};r.onerror=()=>window.onSpeechError("err");r.start();toast("🎙️ احكي هلق…");
+};
+window.onSpeech=function(list){
+  if(!list||!list.length)return;
+  showView("today");
+  $("txt").value=list[0];
+  applyText(list[0],list.slice(1));
+  $("result").scrollIntoView({behavior:"smooth",block:"center"});
+};
+window.onSpeechError=function(k){if(k==="nomic"){toast("ما في برنامج تعرّف على الصوت بالموبايل — اكتب بالمربع");$("txt").focus()}else if(k!=="cancel")toast("ما سمعت منيح، جرّب كمان مرة")};
+
+/* ===== السجل الشهري ===== */
+function monthsList(){
+  const set=new Set(Object.keys(DB).map(k=>k.slice(0,7)));set.add(todayKey().slice(0,7));
+  return [...set].sort().reverse();
+}
+function daysOf(ym){
+  const [y,m]=ym.split("-").map(Number),n=new Date(y,m,0).getDate(),t=todayKey(),out=[];
+  for(let d=1;d<=n;d++){const k=ym+"-"+pad(d);if(k>t)break;out.push(k)}
+  return out;
+}
+function drawLog(){
+  const box=$("months");box.innerHTML="";
+  monthsList().forEach(ym=>{
+    const [y,m]=ym.split("-").map(Number),days=daysOf(ym);
+    const full=days.filter(k=>DB[k]&&FRIDGES.every(f=>DB[k].v[f.id]!==undefined)).length;
+    const empty=days.filter(k=>!DB[k]||!Object.keys(DB[k].v).length).length;
+    const bad=days.reduce((a,k)=>a+FRIDGES.filter(f=>DB[k]&&status(f,DB[k].v[f.id])==="bad").length,0);
+    const w=document.createElement("div");w.className="month";
+    w.innerHTML=`<h3>📅 ${MONTHS_AR[m-1]} ${y} <small class="hint">(${MONTHS_DE[m-1]})</small></h3>
+      <div class="sum">✅ ${full} يوم كامل · ⬜ ${empty} يوم فاضي${bad?` · <span style="color:var(--bad)">⛔ ${bad} قراءة برّا الحد</span>`:""}</div>
+      <div class="row" style="margin:0 0 8px"><button class="btn small" data-a="pdf">⬇️ PDF</button><button class="btn small sec" data-a="csv">⬇️ CSV</button></div>
+      <div class="tbl"><table><thead><tr><th>Datum</th>${FRIDGES.map(f=>`<th>${esc(f.name)}</th>`).join("")}</tr></thead><tbody></tbody></table></div>
+      <div class="hint" style="margin-top:6px">اكبس على أي يوم لتفتحه وتعدّله. <span style="color:var(--late)">بنفسجي</span> = تعبئة لاحقة.</div>`;
+    const tb=w.querySelector("tbody");
+    days.slice().reverse().forEach(k=>{
+      const r=DB[k],tr=document.createElement("tr"),d=parseKey(k);
+      if(!r||!Object.keys(r.v).length)tr.className="miss";
+      if(k===todayKey())tr.className+=" today";
+      tr.innerHTML=`<td>${pad(d.getDate())}.${pad(d.getMonth()+1)}.</td>`+FRIDGES.map(f=>{
+        const v=r&&r.v[f.id];const s=status(f,v);const late=r&&r.late&&r.late[f.id];
+        return `<td class="${s==="bad"?"b":s==="warn"?"w":late?"l":""}">${v===undefined||v===null?"–":fmt(v)+(late?"*":"")}</td>`}).join("");
+      tr.onclick=()=>{cur=k;showView("today")};
+      tb.appendChild(tr);
+    });
+    w.querySelector('[data-a="pdf"]').onclick=()=>exportPdf(ym);
+    w.querySelector('[data-a="csv"]').onclick=()=>exportCsv(ym);
+    box.appendChild(w);
+  });
+}
+function limitText(f){const[mn,mx]=SET.lim[f.id];return f.fz?"≤ "+mx+" °C":mn+" bis "+mx+" °C"}
+function allDaysOf(ym){const [y,m]=ym.split("-").map(Number),n=new Date(y,m,0).getDate(),o=[];for(let d=1;d<=n;d++)o.push(ym+"-"+pad(d));return o}
+function exportPdf(ym){
+  const [y,m]=ym.split("-").map(Number);
+  const rows=allDaysOf(ym).map(k=>{const r=DB[k],d=parseKey(k);const has=r&&Object.keys(r.v).length;
+    return {d:pad(d.getDate())+"."+pad(m)+"."+y,weekend:d.getDay()===0||d.getDay()===6,
+      vals:FRIDGES.map(f=>{const v=r&&r.v[f.id];return v===undefined||v===null?"":fmt(v)+(r.late&&r.late[f.id]?"*":"")}),
+      bad:FRIDGES.map(f=>r?status(f,r.v[f.id])==="bad":false),
+      sign:has?SET.sign:""}});
+  const notes=allDaysOf(ym).filter(k=>DB[k]&&DB[k].note).map(k=>{const d=parseKey(k);return pad(d.getDate())+"."+pad(m)+".: "+DB[k].note.replace(/\s+/g," ").slice(0,140)});
+  const anyLate=allDaysOf(ym).some(k=>DB[k]&&DB[k].late&&Object.keys(DB[k].late).length);
+  const data={file:"Temperaturliste_Delux_Grill_"+ym+".pdf",company:"Delux Grill",month:MONTHS_DE[m-1]+" "+y,area:SET.area,sign:SET.sign,
+    fridges:FRIDGES.map(f=>({name:f.name,limit:limitText(f)})),rows,
+    legend:"Sollwerte siehe Spaltenkopf. Rot = Abweichung."+(anyLate?"  * = Nachtrag (später eingetragen).":"")+"  Leere Felder = nicht gemessen.",
+    notes:notes.length?["Bemerkungen:"].concat(notes).slice(0,4):[]};
+  if(window.App&&App.savePdf){App.savePdf(JSON.stringify(data))}else{toast("الـ PDF بيشتغل جوا التطبيق على الموبايل")}
+}
+function exportCsv(ym){
+  const head=["Datum"].concat(FRIDGES.map(f=>f.name),["Nachtrag","Bemerkung","Unterschrift"]);
+  const lines=[head.join(";")];
+  allDaysOf(ym).forEach(k=>{const r=DB[k],d=parseKey(k);const has=r&&Object.keys(r.v).length;
+    const late=r&&r.late?FRIDGES.filter(f=>r.late[f.id]).map(f=>f.name).join(", "):"";
+    lines.push([pad(d.getDate())+"."+pad(d.getMonth()+1)+"."+d.getFullYear()].concat(FRIDGES.map(f=>{const v=r&&r.v[f.id];return v===undefined?"":fmt(v)}),[late,(r&&r.note||"").replace(/[;\n\r]+/g," "),has?SET.sign:""]).join(";"))});
+  const name="Temperaturliste_Delux_Grill_"+ym+".csv",text=lines.join("\r\n");
+  if(window.App&&App.saveText){App.saveText(name,"text/csv",text)}
+  else{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv"}));a.download=name;a.click()}
+}
+
+/* ===== الإعدادات ===== */
+function drawSet(){
+  $("sSign").value=SET.sign;$("sArea").value=SET.area;$("sTol").value=SET.tol;
+  const L=$("lims");L.innerHTML="";
+  FRIDGES.forEach(f=>{const d=document.createElement("div");d.className="lim";
+    d.innerHTML=`<span></span><input inputmode="decimal" data-i="0"><input inputmode="decimal" data-i="1">`;
+    d.querySelector("span").textContent=f.name;
+    d.querySelectorAll("input").forEach(x=>{x.value=SET.lim[f.id][x.dataset.i];x.dataset.f=f.id});L.appendChild(d)});
+}
+$("saveSet").onclick=()=>{
+  SET.sign=$("sSign").value.trim()||"Noshin";SET.area=$("sArea").value.trim()||"Salle / Küche";
+  const t=parseFloat($("sTol").value.replace(",","."));if(!isNaN(t))SET.tol=t;
+  document.querySelectorAll("#lims input").forEach(x=>{const v=parseFloat(x.value.replace(",",".").replace("−","-"));if(!isNaN(v))SET.lim[x.dataset.f][x.dataset.i]=v});
+  saveSET();toast("💾 انحفظت الإعدادات");drawSet();
+};
+$("resetSet").onclick=()=>{SET=JSON.parse(JSON.stringify(DEF_SET));saveSET();drawSet();toast("↺ رجعت الإعدادات متل الأصل")};
+
+/* ===== التنقل ===== */
+let view="today";
+function showView(v){
+  view=v;
+  [["today","tToday","vToday"],["log","tLog","vLog"],["set","tSet","vSet"]].forEach(([n,t,s])=>{$(t).classList.toggle("on",n===v);$(s).hidden=n!==v});
+  if(v==="today")drawToday();if(v==="log")drawLog();if(v==="set")drawSet();
+  window.scrollTo(0,0);
+}
+$("tToday").onclick=()=>{cur=todayKey();showView("today")};$("tLog").onclick=()=>showView("log");$("tSet").onclick=()=>showView("set");
+window.appBack=function(){if(view!=="today"){showView("today");return true}if(cur!==todayKey()){cur=todayKey();drawToday();return true}return false};
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)}
+// إذا التطبيق ضل مفتوح لبعد نص الليل، بيرجع لليوم الجديد
+let lastToday=todayKey();
+document.addEventListener("visibilitychange",()=>{if(document.hidden)return;const t=todayKey();if(t!==lastToday){if(cur===lastToday)cur=t;lastToday=t;if(view==="today")drawToday();else if(view==="log")drawLog()}});
+showView("today");
+</script>
+</body>
+</html>
