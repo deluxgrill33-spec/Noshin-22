@@ -126,13 +126,30 @@ header{flex:none}h1{font-size:20px}
 .srow .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .note.warn{color:var(--star)}
 .sform{display:flex;flex-direction:column;gap:8px}
+
+/* --- ترتيب جديد: العنوان نازل شوي، أزرار تحت بتتحرك يمين ويسار --- */
+body{padding-top:calc(22px + env(safe-area-inset-top))!important}
+header{padding:2px 4px 2px}
+h1{font-size:22px!important}
+.led{display:none!important}
+.panel{gap:8px}
+.panel .bug{position:static;flex:none;background:var(--key);border:1px solid var(--bezel-edge);padding:4px 10px;border-radius:999px;font-size:12px}
+.panel .clock{flex:none;font-size:15px;direction:ltr}
+.remote{display:flex!important;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.remote::-webkit-scrollbar{display:none}
+.remote .rk{flex:0 0 58px;height:46px;scroll-snap-align:start}
+.rk.sleepinfo{flex-basis:66px}
+.rk.sleepinfo.on{background:var(--key-on);color:#fff}
+.rk.sleepinfo.on small{color:#d8fff6}
+.logo{border-radius:50%!important;width:38px!important;height:38px!important}
+.logo.img{background:#fff}
+.logo img{padding:4px;border-radius:50%}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>شاشتي <span>TV</span></h1>
-    <div class="hright"><div class="clock" id="clock">--:--</div><button class="gear moon" id="sleepBtn" aria-label="مؤقت النوم">🌙</button><button class="gear" id="gear" aria-label="الإعدادات">⚙️</button></div>
 <div class="sleeptoast" id="sleepToast" hidden></div>
   </header>
 
@@ -147,12 +164,13 @@ header{flex:none}h1{font-size:20px}
           <a id="ovLink" href="#" target="_blank" rel="noopener">افتح الموقع</a>
         </div>
       </div>
-      <div class="bug" id="bug"><span class="dot"></span><span id="bugText">مطفي</span></div>
       <div class="osd" id="osd" hidden><span id="osdIcon">🔊</span><span class="bars" id="bars"></span></div>
     </div>
     <div class="panel">
       <div class="led dim" id="led">CH ---</div>
+      <div class="bug" id="bug"><span class="dot"></span><span id="bugText">مطفي</span></div>
       <div class="nowname" id="nowname">—</div>
+      <div class="clock" id="clock">--:--</div>
       <button class="fav" id="favBtn" aria-label="أضف للمفضلة">☆</button>
     </div>
     <div class="remote">
@@ -162,7 +180,11 @@ header{flex:none}h1{font-size:20px}
       <button class="rk" id="volup" aria-label="علّي الصوت"><span>+</span><small>صوت</small></button>
       <button class="rk" id="prev" aria-label="القناة السابقة"><span>▲</span><small>قناة</small></button>
       <button class="rk" id="next" aria-label="القناة التالية"><span>▼</span><small>قناة</small></button>
-      <button class="rk wide" id="fs" aria-label="ملء الشاشة"><span>⛶</span><small>تكبير</small></button>
+      <button class="rk" id="fs" aria-label="ملء الشاشة"><span>⛶</span><small>تكبير</small></button>
+      <button class="rk" id="sleepDn" aria-label="نقّص مؤقت النوم"><span>−</span><small>🌙 نوم</small></button>
+      <button class="rk sleepinfo" id="sleepBtn" aria-label="مؤقت النوم"><span>🌙</span><small>مؤقت</small></button>
+      <button class="rk" id="sleepUp" aria-label="زيد مؤقت النوم"><span>+</span><small>🌙 نوم</small></button>
+      <button class="rk" id="gear" aria-label="الإعدادات"><span>⚙️</span><small>ضبط</small></button>
     </div>
   </section>
 
@@ -180,6 +202,7 @@ header{flex:none}h1{font-size:20px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
+const LOGOS={"الجزيرة": "https://dtil.tmsimg.com/assets/s159135_ld_h15_aa.png?lock=720x540", "الجزيرة مباشر": "https://i.imgur.com/DfJI4t5.png", "العربية": "https://shahid.mbc.net/mediaObject/a4c125db-ede8-4970-9eed-963948c78651?height=auto&width=512&croppingPoint=&version=1&type=png", "الحدث": "https://i.imgur.com/De4SEWE.png", "سكاي نيوز عربية": "https://i.imgur.com/SvjU4h6.png", "الشرق": "https://i.imgur.com/bqRC3sl.png", "BBC عربي": "https://i.imgur.com/ScyTG6P.png", "فرانس ٢٤ عربي": "https://ltsk-cdn.s3.eu-west-1.amazonaws.com/jumpstart/Temp_Live/cdn/HLS/Channel/transparentImages/France%2024.png", "DW عربية": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_symbol_2012.svg/960px-Deutsche_Welle_symbol_2012.svg.png", "TRT عربي": "https://i.imgur.com/dEfI2M9.png", "العربي": "https://i.imgur.com/YMqWEe4.png", "CNBC عربية": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/CNBC_Arabia_2025.svg/960px-CNBC_Arabia_2025.svg.png", "الإخبارية السعودية": "https://i.imgur.com/WcRlHQm.png", "العراقية الإخبارية": "https://i.imgur.com/feQTXeZ.jpg", "الشرقية نيوز": "https://i.imgur.com/PeAcXB9.png", "تلفزيون سوريا": "https://i.imgur.com/FjuVuXF.jpeg", "السورية": "https://i.imgur.com/8FILgXT.jpeg", "حلب اليوم": "https://pbs.twimg.com/profile_images/1779495135841075200/aPINrLwe_400x400.png", "MBC 1": "https://i.imgur.com/CiA3plN.png", "MBC دراما": "https://i.imgur.com/g5PWnqp.png", "MBC مصر": "https://i.imgur.com/o2elx0u.png", "MBC العراق": "https://i.imgur.com/D0LxiPE.png", "MTV لبنان": "https://upload.wikimedia.org/wikipedia/commons/7/75/Murr_tv.png", "رؤيا": "https://i.imgur.com/WX80rty.png", "الأردنية": "https://www.jrtv.gov.jo/static/media/jrtv-logo-3.c1d0dd22.png", "عمّان TV": "https://i.imgur.com/5l7kw0b.png", "السعودية": "https://i.imgur.com/GRQTndk.png", "قطر": "https://i.imgur.com/N5RB4sp.png", "الكويت": "https://i.imgur.com/kG0d8Ay.png", "الشارقة": "https://i.imgur.com/Oz2bPOt.png", "الفجيرة": "https://i.imgur.com/D2tOhbE.png", "عُمان": "https://i.imgur.com/rBftT9x.png", "العراقية": "https://i.imgur.com/8qQouTW.jpg", "الشرقية": "https://i.imgur.com/mJIG5IV.png", "UTV العراق": "https://i.imgur.com/9qFHjnu.png", "2M المغرب": "https://i.imgur.com/MvpntzA.png", "ميدي 1 عربي": "https://i.imgur.com/3YsZPY6.jpeg", "الشرق الوثائقية": "https://i.imgur.com/v6VsFEt.png", "TRT Kurdî": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/TRT_Kurd%C3%AE_logo.svg/960px-TRT_Kurd%C3%AE_logo.svg.png", "Rudaw": "https://i.imgur.com/Zo3IWOn.png", "Kurdistan 24": "https://i.imgur.com/9QWs2ms.png", "Kurdsat": "https://i.imgur.com/UAbSwYA.png", "Kurdsat News": "https://i.imgur.com/F3XRwkt.png", "Waar TV": "https://i.imgur.com/rK0y02d.png", "Sterk TV": "https://i.imgur.com/bIheNAI.png", "TRT 1": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/TRT_1_logo_%282021-%29.svg/960px-TRT_1_logo_%282021-%29.svg.png", "TRT Haber": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/TRT_Haber_Eyl%C3%BCl_2020_Logo.svg/960px-TRT_Haber_Eyl%C3%BCl_2020_Logo.svg.png", "TRT Belgesel": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/TRT_Belgesel_logo_%282019-%29.svg/960px-TRT_Belgesel_logo_%282019-%29.svg.png", "TRT Müzik": "https://i.imgur.com/JgUzRH8.png", "TRT Türk": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/TRT_T%C3%BCrk_logo.svg/960px-TRT_T%C3%BCrk_logo.svg.png", "ATV": "https://i.imgur.com/HyVUwFC.png", "A Haber": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Ahaber_Logo.png", "Kanal D": "https://i.imgur.com/9o1atM6.png", "Halk TV": "https://i.imgur.com/xM0HA30.png", "Das Erste": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/ARD_Dachmarke_2014.svg/960px-ARD_Dachmarke_2014.svg.png", "ZDF": "https://i.imgur.com/rtLb6m9.png", "ZDFneo": "https://i.imgur.com/1JIIGgL.png", "ZDFinfo": "https://i.imgur.com/vtq1IWp.png", "tagesschau24": "https://i.imgur.com/LH0Gctv.png", "NDR Niedersachsen": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Logo_NDR_Fernsehen_2017.svg/960px-Logo_NDR_Fernsehen_2017.svg.png", "WDR": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/WDR_Fernsehen_Logo_2018.svg/960px-WDR_Fernsehen_Logo_2018.svg.png", "KiKA": "https://i.imgur.com/vZdNp5S.png", "الجزيرة مباشر ٢": "https://i.imgur.com/DfJI4t5.png", "الجزيرة ٢": "https://i.imgur.com/miq8O1Q.png", "العربية أسواق": "https://shahid.mbc.net/mediaObject/73142189-aeca-4f65-8977-d769c91e2573?height=auto&width=600&croppingPoint=&version=1&type=png", "الميادين": "https://i.imgur.com/GtQOKeW.png", "الكويت أخبار": "https://i.imgur.com/erZ0Ol1.png", "السعودية الآن": "https://i.imgur.com/sEOjApe.png", "عُمان مباشر": "https://i.imgur.com/UkQTR5b.png", "i24 عربي": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/LOGO_i24NEWS.png/960px-LOGO_i24NEWS.png", "Al Jazeera English": "https://dtil.tmsimg.com/assets/s159135_ld_h15_aa.png?lock=720x540", "DW English": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Deutsche_Welle_symbol_2012.svg/960px-Deutsche_Welle_symbol_2012.svg.png", "سكاي نيوز عربية (عمودي)": "https://i.imgur.com/FjtzQQs.png", "MBC 4": "https://i.imgur.com/BcXASJp.png", "MBC 5": "https://i.imgur.com/fRWaDyF.png", "MBC مصر ٢": "https://i.imgur.com/KHo7Gtn.png", "MBC مصر دراما": "https://media0070.elcinema.com/tvguide/1399_1.png", "MBC مود": "https://shahid.mbc.net/mediaObject/c2b6a882-458b-446e-b0fe-f97f7992149a?height=auto&width=144&croppingPoint=&version=1&type=png", "باب الحارة": "https://i.imgur.com/QtlnZbq.png", "مرايا": "https://shahid.mbc.net/mediaObject/d089a559-4f41-4def-a786-f98fcfbf0464?height=auto&width=288&croppingPoint=&version=1&type=png", "أفلام": "https://i.imgur.com/cTLj7Yt.png", "طرب": "https://assets.mbcmood.com/channels/1738059679TARAB_Logo.png", "SBC": "https://i.imgur.com/9JSQglj.png", "الثقافية السعودية": "https://shahid.mbc.net/mediaObject/55f69983-5b4b-47c7-9c25-06ed5ad860a4?height=auto&width=512&croppingPoint=&version=1&type=jpeg", "قطر ٢": "https://i.imgur.com/iWJxDUm.png", "قطر القرآن الكريم": "https://www.qmc.qa/img/LiveChannels/1ca67a44-9290-4b2a-8a16-d8c6e2260816.jpg", "الريان": "https://i.imgur.com/Ts3RjTV.png", "الريان القديم": "https://i.imgur.com/4qB5iN0.png", "العربي ٢": "https://i.imgur.com/Gp5mNea.png", "الكويت ٢": "https://i.imgur.com/hB57mNh.png", "الكويت إثراء": "https://i.imgur.com/hqEbc49.png", "عُمان الثقافية": "https://i.imgur.com/b38wNPK.png", "الشارقة ٢": "https://i.imgur.com/Wd3Xvd1.png", "عجمان": "https://i.imgur.com/hVNIwgE.png", "المستقبل (Future)": "https://i.imgur.com/OaqEpwe.png", "OTV لبنان": "https://i.imgur.com/toxFMeY.png", "صوت لبنان": "https://i.imgur.com/f8WcqRY.png", "الأردنية دراما": "https://i.imgur.com/gvIAEsJ.png", "الأردنية كوميدي": "https://i.imgur.com/DuwwoO2.png", "الأردنية مطبخ": "https://i.imgur.com/B45qcQX.png", "الأردنية أغاني": "https://i.imgur.com/1DE7Gmw.png", "العراقية الرياضية": "https://i.imgur.com/DrrlxTO.png", "الوطنية التونسية ١": "https://i.imgur.com/gNr2V14.png", "الوطنية التونسية ٢": "https://i.imgur.com/kgkrD3V.png", "ميدي 1 مغرب": "https://i.imgur.com/F5OFQsp.jpeg", "فلسطين": "https://i.imgur.com/4B5FvmX.png", "الشرق ديسكفري": "https://i.imgur.com/Czxi7yk.png", "اقرأ القرآن": "https://i.imgur.com/HPVsIa4.png", "اقرأ أوروبا": "https://i.imgur.com/nUlZvSe.png", "3sat": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/3sat_2019.svg/960px-3sat_2019.svg.png", "phoenix": "https://i.imgur.com/T1532t9.png", "ARTE": "https://i.imgur.com/ecXMjNl.png", "ARD-alpha": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/ARD_alpha.svg/960px-ARD_alpha.svg.png", "BR Fernsehen": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Logo_Bayerischer_Rundfunk_2024.svg/960px-Logo_Bayerischer_Rundfunk_2024.svg.png", "hr-fernsehen": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/HR-Fernsehen_Logo_2023.svg/960px-HR-Fernsehen_Logo_2023.svg.png", "MDR Sachsen": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/MDR_Logo_2017.svg/960px-MDR_Logo_2017.svg.png", "rbb Berlin": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Rbb_Fernsehen_Logo_2017.08.svg/960px-Rbb_Fernsehen_Logo_2017.08.svg.png", "SWR BW": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/SWR_Logo_2023.svg/960px-SWR_Logo_2023.svg.png", "SR Fernsehen": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/SR_Fernsehen_Logo_2023.svg/960px-SR_Fernsehen_Logo_2023.svg.png", "Radio Bremen TV": "https://i.imgur.com/wsTOcuX.png", "NDR Hamburg": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e9/Logo_NDR_Fernsehen_2017.svg/960px-Logo_NDR_Fernsehen_2017.svg.png", "Welt der Wunder": "https://i.imgur.com/DLXssJe.png"};
 const CURATED=[
  {id:"news",t:"أخبار",c:[
   ["الجزيرة",["https://live-hls-apps-aja-fa.getaj.net/AJA/01.m3u8","https://live-hls-web-aja.getaj.net/AJA/index.m3u8","https://live-hls-v3-aja.getaj.net/AJA-V3/index.m3u8","https://live-hls-apps-aja-v3-fa.getaj.net/AJA/index.m3u8","https://live-hls-web-aja2-gcp.thehlive.com/AJA2/index.m3u8"],"https://www.aljazeera.net/live"],
@@ -433,7 +456,7 @@ function drawGrid(){
     const b=document.createElement("button");b.className="ch";
     b.setAttribute("aria-pressed",(k===curKey&&isOn)?"true":"false");
     const lg=document.createElement("span");lg.className="logo";
-    if(c.logo){const im=new Image();im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.src=c.logo;im.onerror=()=>{lg.textContent=initials(c.name)};lg.appendChild(im)}else lg.textContent=initials(c.name);
+    if(c.logo){lg.classList.add("img");const im=new Image();im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.src=c.logo;im.onerror=()=>{lg.classList.remove("img");im.remove();lg.textContent=initials(c.name)};lg.appendChild(im)}else lg.textContent=initials(c.name);
     const t=document.createElement("span");t.className="t";
     t.innerHTML=`<b></b><i></i>`;t.querySelector("b").textContent=c.name;
     t.querySelector("i").textContent=(k===curKey&&isOn)?"● عم تشتغل":(statusOf(c)==="bad"?"✖ ما بتشتغل هلق":"");
@@ -530,7 +553,7 @@ CURATED.forEach(L=>{
   DEF[L.id]=L.c.map(c=>mkCh(c,L.t));
   CATALOG[L.id]=DEF[L.id].concat((EXTRA[L.id]||[]).map(c=>mkCh(c,L.t)));
 });
-function mkCh(c,t){return {name:c[0],logo:"",cats:[t],urls:[].concat(c[1]),site:c[2]||""}}
+function mkCh(c,t){return {name:c[0],logo:LOGOS[c[0]]||"",cats:[t],urls:[].concat(c[1]),site:c[2]||""}}
 const usr=ls("tv3usr")||{rm:{},add:{}};usr.rm=usr.rm||{};usr.add=usr.add||{};
 function saveUsr(){ls("tv3usr",usr)}
 function tabTitle(id){const L=CURATED.find(x=>x.id===id);return L?L.t:id}
@@ -735,12 +758,13 @@ function openSet(){setTab=CURATED.some(L=>L.id===tab)?tab:"news";$("set").hidden
 function closeSet(){$("set").hidden=true;document.body.classList.remove("setopen");const g=$("gear");if(g)g.focus()}
 
 /* ===== 🌙 مؤقت النوم + الصوت بالخلفية ===== */
-const SLEEP_STEPS=[0,15,30,45,60,90];
+const SLEEP_STEP=15,SLEEP_MAX=180;
 let sleepEnd=0,sleepTick=null;
 function sleepMsg(t){const e=$("sleepToast");e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2600)}
 function hhmm(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
-function drawSleep(){const b=$("sleepBtn");if(!sleepEnd){b.textContent="🌙";b.classList.remove("on");return}
-  const left=Math.max(0,Math.ceil((sleepEnd-Date.now())/60000));b.textContent="🌙 "+left+" د";b.classList.add("on")}
+function sleepLeft(){return sleepEnd?Math.max(0,Math.ceil((sleepEnd-Date.now())/60000)):0}
+function drawSleep(){const b=$("sleepBtn");if(!sleepEnd){b.innerHTML="<span>🌙</span><small>مؤقت</small>";b.classList.remove("on");return}
+  b.innerHTML="<span>🌙 "+sleepLeft()+"</span><small>دقيقة</small>";b.classList.add("on")}
 function setSleep(min,silent){
   sleepEnd=min?Date.now()+min*60000:0;
   try{if(window.TvApp)TvApp.sleepAt(sleepEnd,sleepEnd?hhmm(sleepEnd):"")}catch(e){}
@@ -748,12 +772,15 @@ function setSleep(min,silent){
   drawSleep();
   if(!silent)sleepMsg(min?"🌙 التلفزيون رح يطفي بعد "+min+" دقيقة (الساعة "+hhmm(sleepEnd)+")":"🌙 انلغى مؤقت النوم");
 }
-$("sleepBtn").onclick=()=>{
+function sleepChange(d){
   if(!isOn&&!sleepEnd){sleepMsg("شغّل قناة أول، بعدين حط المؤقت");return}
-  const curMin=sleepEnd?Math.ceil((sleepEnd-Date.now())/60000):0;
-  const next=SLEEP_STEPS.find(s=>s>curMin+1);   // كل كبسة: 15 ← 30 ← 45 ← 60 ← 90 ← إلغاء
-  setSleep(next||0);
-};
+  const cur=sleepLeft();
+  let next=d>0?Math.min(SLEEP_MAX,(Math.floor(cur/SLEEP_STEP)+1)*SLEEP_STEP):Math.max(0,(Math.ceil(cur/SLEEP_STEP)-1)*SLEEP_STEP);
+  setSleep(next);
+}
+$("sleepUp").onclick=()=>sleepChange(1);
+$("sleepDn").onclick=()=>sleepChange(-1);
+$("sleepBtn").onclick=()=>{if(sleepEnd)sleepMsg("🌙 رح يطفي الساعة "+hhmm(sleepEnd)+" — باقي "+sleepLeft()+" دقيقة");else sleepChange(1)};
 window.tvSleepNow=function(){sleepEnd=0;clearInterval(sleepTick);drawSleep();if(isOn)setPower(false);sleepMsg("🌙 تصبح على خير — التلفزيون طفي")};
 window.tvStop=function(){if(sleepEnd){sleepEnd=0;clearInterval(sleepTick);drawSleep()}if(isOn)setPower(false)};
 window.tvBack=function(){if(!$("set").hidden){closeSet();return true}return false};
