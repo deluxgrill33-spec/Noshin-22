@@ -106,6 +106,9 @@ header{flex:none}h1{font-size:20px}
 .ch{padding:12px 10px}.ch .t b{font-size:15px}
 .hright{display:flex;align-items:center;gap:10px}
 .gear{width:38px;height:38px;border-radius:10px;border:1px solid var(--bezel-edge);background:var(--key);font-size:18px;padding:0}
+.gear.moon{width:auto;min-width:38px;padding:0 8px;font-size:15px;white-space:nowrap}
+.gear.moon.on{background:var(--key-on);color:#fff;font-weight:700}
+.sleeptoast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;background:#111;color:#fff;border:1px solid #444;padding:10px 16px;border-radius:12px;font-size:15px;max-width:90%;text-align:center}
 .set{position:fixed;inset:0;z-index:50;background:var(--room);overflow-y:auto;padding:12px 14px 40px;display:flex;flex-direction:column;gap:10px}
 .set>*{max-width:640px;width:100%;margin-inline:auto}
 .sethead{display:flex;justify-content:space-between;align-items:center;font-family:var(--display);font-size:20px}
@@ -129,7 +132,8 @@ header{flex:none}h1{font-size:20px}
 <div class="wrap">
   <header>
     <h1>شاشتي <span>TV</span></h1>
-    <div class="hright"><div class="clock" id="clock">--:--</div><button class="gear" id="gear" aria-label="الإعدادات">⚙️</button></div>
+    <div class="hright"><div class="clock" id="clock">--:--</div><button class="gear moon" id="sleepBtn" aria-label="مؤقت النوم">🌙</button><button class="gear" id="gear" aria-label="الإعدادات">⚙️</button></div>
+<div class="sleeptoast" id="sleepToast" hidden></div>
   </header>
 
   <section class="tv" aria-label="التلفزيون">
@@ -454,6 +458,8 @@ function state(kind,text,small){
 function current(){if(!curKey)return null;return itemsOf(tab).find(c=>c.name.toLowerCase()===curKey)||allItems().get(curKey)||null}
 function stopStream(){clearTimeout(failTimer);loading=false;if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute("src");try{v.load()}catch(e){}}
 function setPower(on){
+  try{if(window.TvApp){if(on&&curKey){const c=current();TvApp.on(c?c.name:"شاشتي TV")}else if(!on)TvApp.off()}}catch(e){}
+  if(!on&&sleepEnd)setSleep(0,true);
   isOn=on;$("power").classList.toggle("on",on);$("power").querySelector("small").textContent=on?"إطفاء":"تشغيل";$("led").classList.toggle("dim",!on);
   if(!on){stopStream();state("off","التلفزيون مطفي","اضغط زر التشغيل أو اختار قناة");$("nowname").textContent="—";$("led").textContent="CH ---";drawGrid()}
 }
@@ -466,6 +472,7 @@ function play(c,urlIdx=0){
   const a=filtered();const idx=a.findIndex(x=>x.name.toLowerCase()===curKey);
   $("led").textContent="CH "+String(idx>=0?idx+1:0).padStart(3,"0");
   $("nowname").textContent=c.name;syncFav();save();drawGrid();
+  try{if(window.TvApp)TvApp.on(c.name)}catch(e){}
   stopStream();loading=true;
   state("load","عم نوصل لـ "+c.name+"…",c.urls.length>1?`رابط ${urlIdx+1} من ${c.urls.length}`:"");
   const src=c.urls[urlIdx];
@@ -726,6 +733,29 @@ function openCheck(){const mine=LIST[setTab]||[];const cand=CATALOG[setTab].filt
 function openSet(){setTab=CURATED.some(L=>L.id===tab)?tab:"news";$("set").hidden=false;document.body.classList.add("setopen");renderSet();
   setTimeout(()=>{const e=$("setClose");if(e)e.focus()},50);openCheck()}
 function closeSet(){$("set").hidden=true;document.body.classList.remove("setopen");const g=$("gear");if(g)g.focus()}
+
+/* ===== 🌙 مؤقت النوم + الصوت بالخلفية ===== */
+const SLEEP_STEPS=[0,15,30,45,60,90];
+let sleepEnd=0,sleepTick=null;
+function sleepMsg(t){const e=$("sleepToast");e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2600)}
+function hhmm(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function drawSleep(){const b=$("sleepBtn");if(!sleepEnd){b.textContent="🌙";b.classList.remove("on");return}
+  const left=Math.max(0,Math.ceil((sleepEnd-Date.now())/60000));b.textContent="🌙 "+left+" د";b.classList.add("on")}
+function setSleep(min,silent){
+  sleepEnd=min?Date.now()+min*60000:0;
+  try{if(window.TvApp)TvApp.sleepAt(sleepEnd,sleepEnd?hhmm(sleepEnd):"")}catch(e){}
+  clearInterval(sleepTick);if(sleepEnd)sleepTick=setInterval(()=>{drawSleep();if(Date.now()>=sleepEnd&&!window.TvApp)tvSleepNow()},15000);
+  drawSleep();
+  if(!silent)sleepMsg(min?"🌙 التلفزيون رح يطفي بعد "+min+" دقيقة (الساعة "+hhmm(sleepEnd)+")":"🌙 انلغى مؤقت النوم");
+}
+$("sleepBtn").onclick=()=>{
+  if(!isOn&&!sleepEnd){sleepMsg("شغّل قناة أول، بعدين حط المؤقت");return}
+  const curMin=sleepEnd?Math.ceil((sleepEnd-Date.now())/60000):0;
+  const next=SLEEP_STEPS.find(s=>s>curMin+1);   // كل كبسة: 15 ← 30 ← 45 ← 60 ← 90 ← إلغاء
+  setSleep(next||0);
+};
+window.tvSleepNow=function(){sleepEnd=0;clearInterval(sleepTick);drawSleep();if(isOn)setPower(false);sleepMsg("🌙 تصبح على خير — التلفزيون طفي")};
+window.tvStop=function(){if(sleepEnd){sleepEnd=0;clearInterval(sleepTick);drawSleep()}if(isOn)setPower(false)};
 window.tvBack=function(){if(!$("set").hidden){closeSet();return true}return false};
 $("gear").onclick=openSet;$("setClose").onclick=closeSet;
 document.addEventListener("keydown",e=>{if((e.key==="Escape"||e.key==="GoBack"||e.key==="BrowserBack")&&!$("set").hidden){e.preventDefault();closeSet()}});

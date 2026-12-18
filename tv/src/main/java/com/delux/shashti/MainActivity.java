@@ -4,11 +4,15 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -89,11 +93,41 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(chrome);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        // sound in the background + sleep timer
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void on(final String name) { runOnUiThread(() -> {
+                PlayService.start(MainActivity.this, name);
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            }); }
+            @JavascriptInterface public void off() { runOnUiThread(() -> PlayService.stop(MainActivity.this)); }
+            @JavascriptInterface public void sleepAt(final double atMs, final String label) { runOnUiThread(() -> setSleep((long) atMs, label)); }
+        }, "TvApp");
+        PlayService.onStopPressed = () -> runOnUiThread(() -> { cancelSleep(); if (web != null) web.evaluateJavascript("window.tvStop&&tvStop()", null); });
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         web.requestFocus();
         if (saved != null) web.restoreState(saved); else web.loadUrl(HOME);
     }
+
+    // 🌙 sleep timer: runs here (not only in the page) so it also works with the screen off
+    private final Handler sleepHandler = new Handler(Looper.getMainLooper());
+    private final Runnable sleepRun = () -> {
+        if (web != null) web.evaluateJavascript("window.tvSleepNow&&tvSleepNow()", null);
+        PlayService.stop(this);
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); // the screen may turn off by itself now
+    };
+    private void setSleep(long atMs, String label) {
+        sleepHandler.removeCallbacks(sleepRun);
+        if (atMs <= 0) { PlayService.setSub("شاشتي TV شغّال"); return; }
+        long delay = Math.max(0, atMs - System.currentTimeMillis());
+        sleepHandler.postDelayed(sleepRun, delay);
+        PlayService.setSub("🌙 بيطفي الساعة " + label);
+    }
+    private void cancelSleep() { sleepHandler.removeCallbacks(sleepRun); }
 
     // TV remote: channel +/- and play/pause buttons
     @Override
@@ -142,6 +176,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        cancelSleep();
+        PlayService.onStopPressed = null;
+        PlayService.stop(this);
         if (web != null) web.destroy();
         super.onDestroy();
     }
