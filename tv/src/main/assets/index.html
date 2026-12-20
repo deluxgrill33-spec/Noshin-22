@@ -125,6 +125,27 @@ header{flex:none}h1{font-size:20px}
 .srow .ss{flex:none;width:22px;text-align:center}
 .srow .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .note.warn{color:var(--star)}
+#noise,#testcard{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+#noise[hidden],#testcard[hidden]{display:none}
+.overlay.fail{background:transparent!important;justify-content:flex-end;padding-bottom:8px;gap:6px}
+.overlay.fail small{display:none}
+.overlay.fail p{font-size:13px}
+.overlay.fail p,.overlay.fail small{background:rgba(0,0,0,.72);padding:4px 12px;border-radius:8px}
+.crt{position:absolute;inset:0;z-index:5;pointer-events:none;background:#fff;transform-origin:50% 50%}
+.crt.off{animation:crtOff .75s ease-in forwards}
+.crt.on{animation:crtOn .6s ease-out forwards}
+@keyframes crtOff{0%{opacity:0;transform:scale(1,1)}8%{opacity:.95}45%{opacity:1;transform:scale(1,.006)}75%{opacity:1;transform:scale(.004,.006);filter:blur(0)}100%{opacity:0;transform:scale(0,0);filter:blur(1px)}}
+@keyframes crtOn{0%{opacity:1;transform:scale(.004,.006)}35%{opacity:1;transform:scale(1,.01)}70%{opacity:.85;transform:scale(1,1)}100%{opacity:0;transform:scale(1,1)}}
+.ch .dots{margin-inline-start:auto;flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;line-height:1}
+.ch .dots:hover,.ch .dots:active{background:#0006;color:var(--ink)}
+.chmenu{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.chmenu[hidden]{display:none}
+.chbox{background:var(--bezel);border:1px solid var(--bezel-edge);border-radius:18px 18px 0 0;width:100%;max-width:560px;max-height:85vh;overflow-y:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.chhead{display:flex;align-items:center;gap:10px;font-size:17px}
+#cmBody{display:flex;flex-direction:column;gap:8px}
+#cmBody .big{padding:13px 14px;border-radius:12px;border:1px solid var(--bezel-edge);background:var(--key);text-align:start;font-size:16px}
+#cmBody .big.red{color:#ff8a8d}
+#cmBody .sbar .tab{font-size:14px}
 .sethead{margin-top:calc(26px + env(safe-area-inset-top));justify-content:flex-start!important;gap:14px}
 .sbtn.back{font-size:16px;padding:10px 18px;border-radius:999px;background:var(--key-on);color:#fff;border-color:var(--led)}
 .pickbox{margin:-2px 0 6px;padding:8px 10px;border:1px dashed var(--led);border-radius:10px;display:flex;flex-direction:column;gap:6px}
@@ -161,6 +182,20 @@ h1{font-size:22px!important}
   <section class="tv" aria-label="التلفزيون">
     <div class="screen" id="screen">
       <video id="v" playsinline></video>
+      <canvas id="noise" width="160" height="90" hidden></canvas>
+      <svg id="testcard" hidden viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true">
+        <rect width="160" height="90" fill="#7a7a7a"/>
+        <g opacity=".9"><rect x="0" y="0" width="23" height="62" fill="#c0c0c0"/><rect x="23" y="0" width="23" height="62" fill="#c0c000"/><rect x="46" y="0" width="23" height="62" fill="#00c0c0"/><rect x="69" y="0" width="22" height="62" fill="#00c000"/><rect x="91" y="0" width="23" height="62" fill="#c000c0"/><rect x="114" y="0" width="23" height="62" fill="#c00000"/><rect x="137" y="0" width="23" height="62" fill="#0000c0"/></g>
+        <g stroke="#fff" stroke-width=".35" opacity=".55"><path d="M0 15H160M0 30H160M0 45H160M0 60H160M0 75H160M20 0V90M40 0V90M60 0V90M80 0V90M100 0V90M120 0V90M140 0V90"/></g>
+        <rect x="0" y="62" width="160" height="10" fill="#111"/><rect x="0" y="72" width="160" height="18" fill="#ececec"/>
+        <g fill="#000"><rect x="0" y="72" width="40" height="18"/><rect x="80" y="72" width="40" height="18"/></g>
+        <circle cx="80" cy="45" r="33" fill="#1b1b1b" stroke="#fff" stroke-width="1.4"/>
+        <circle cx="80" cy="45" r="24" fill="none" stroke="#fff" stroke-width=".6"/>
+        <path d="M47 45H113M80 12V78" stroke="#fff" stroke-width=".6"/>
+        <rect x="56" y="38" width="48" height="14" rx="2" fill="#000" stroke="#fff" stroke-width=".5"/>
+        <text x="80" y="47.8" text-anchor="middle" font-size="7.2" fill="#fff" font-family="sans-serif" font-weight="700">NO SIGNAL</text>
+      </svg>
+      <div class="crt" id="crt" hidden></div>
       <div class="overlay off" id="ov">
         <p id="ovText">التلفزيون مطفي</p>
         <small id="ovSmall">اضغط زر التشغيل أو اختار قناة</small>
@@ -198,6 +233,13 @@ h1{font-size:22px!important}
   <input id="q" hidden><div id="chips" hidden></div><span id="status" hidden></span><button id="refresh" hidden></button>
 </div>
 
+<div class="chmenu" id="chMenu" hidden role="dialog" aria-label="خيارات القناة">
+  <div class="chbox">
+    <div class="chhead"><span class="logo" id="cmLogo"></span><b id="cmName">—</b></div>
+    <div id="cmBody"></div>
+    <button class="sbtn back" id="cmClose">→ رجوع</button>
+  </div>
+</div>
 <div class="set" id="set" hidden role="dialog" aria-label="الإعدادات">
   <div class="sethead"><button class="sbtn back" id="setClose" data-f="close">→ رجوع</button><b>⚙️ الإعدادات</b></div>
   <p class="note">🛡️ البرنامج بيشغّل بس قنوات من مصادر رسمية معروفة. اختار القسم، احذف القنوات اللي ما بدك ياها، أو ضيف من القنوات الشغالة. ✅ شغالة · ❌ ما بتشتغل هلق · ❔ لسا ما انفحصت</p>
@@ -466,15 +508,35 @@ function drawGrid(){
     const t=document.createElement("span");t.className="t";
     t.innerHTML=`<b></b><i></i>`;t.querySelector("b").textContent=c.name;
     t.querySelector("i").textContent=(k===curKey&&isOn)?"● عم تشتغل":(statusOf(c)==="bad"?"✖ ما بتشتغل هلق":"");
-    b.append(lg,t);b.onclick=()=>play(c);
+    b._c=c;
+    const dots=document.createElement("span");dots.className="dots";dots.textContent="⋮";dots.setAttribute("aria-label","خيارات");
+    b.append(lg,t,dots);
+    let lp=null,lpFired=false;
+    b.addEventListener("pointerdown",()=>{lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;openChMenu(c)},550)});
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(lp)));
+    b.addEventListener("contextmenu",e=>{e.preventDefault();clearTimeout(lp);if(!lpFired){lpFired=true;openChMenu(c)}});
+    b.onclick=e=>{if(lpFired){lpFired=false;return}if(e.target.closest(".dots")){openChMenu(c);return}play(c)};
     g.appendChild(b);
   });
   if(a.length>shown){const m=document.createElement("button");m.className="more";m.style.gridColumn="1/-1";
     m.textContent=`اعرض كمان (${a.length-shown} قناة)`;m.onclick=()=>{shown+=60;drawGrid()};g.appendChild(m)}
 }
 
+let noiseRAF=null,noiseT=null;
+function noiseOn(){
+  const cv=$("noise"),tc=$("testcard");cv.hidden=false;tc.setAttribute("hidden","");
+  const ctx=cv.getContext("2d"),img=ctx.createImageData(160,90),d=img.data;let last=0;
+  cancelAnimationFrame(noiseRAF);
+  const step=t=>{if(t-last>45){last=t;for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}ctx.putImageData(img,0,0)}noiseRAF=requestAnimationFrame(step)};
+  noiseRAF=requestAnimationFrame(step);
+  clearTimeout(noiseT);noiseT=setTimeout(()=>{cancelAnimationFrame(noiseRAF);cv.hidden=true;tc.removeAttribute("hidden")},3500);
+}
+function noiseOff(){cancelAnimationFrame(noiseRAF);clearTimeout(noiseT);$("noise").hidden=true;$("testcard").setAttribute("hidden","")}
+function crt(kind){const e=$("crt");e.hidden=false;e.className="crt";void e.offsetWidth;e.className="crt "+kind;clearTimeout(e._t);e._t=setTimeout(()=>{e.hidden=true;e.className="crt"},800)}
 function state(kind,text,small){
   const ov=$("ov");
+  ov.classList.toggle("fail",kind==="fail");
+  if(kind==="fail")noiseOn();else noiseOff();
   $("bug").classList.toggle("on",kind==="live");
   $("bugText").textContent=kind==="live"?"مباشر":kind==="load"?"عم يحمّل…":kind==="off"?"مطفي":"ما في بث";
   ov.classList.toggle("off",kind==="off");
@@ -487,6 +549,7 @@ function state(kind,text,small){
 function current(){if(!curKey)return null;return itemsOf(tab).find(c=>c.name.toLowerCase()===curKey)||allItems().get(curKey)||null}
 function stopStream(){clearTimeout(failTimer);loading=false;if(hls){hls.destroy();hls=null}v.pause();v.removeAttribute("src");try{v.load()}catch(e){}}
 function setPower(on){
+  if(on!==isOn)crt(on?"on":"off");
   try{if(window.TvApp){if(on&&curKey){const c=current();TvApp.on(c?c.name:"شاشتي TV")}else if(!on)TvApp.off()}}catch(e){}
   if(!on&&sleepEnd)setSleep(0,true);
   isOn=on;$("power").classList.toggle("on",on);$("power").querySelector("small").textContent=on?"إطفاء":"تشغيل";$("led").classList.toggle("dim",!on);
@@ -862,9 +925,44 @@ $("sleepDn").onclick=()=>sleepChange(-1);
 $("sleepBtn").onclick=()=>{if(sleepEnd)sleepMsg("🌙 رح يطفي الساعة "+hhmm(sleepEnd)+" — باقي "+sleepLeft()+" دقيقة");else sleepChange(1)};
 window.tvSleepNow=function(){sleepEnd=0;clearInterval(sleepTick);drawSleep();if(isOn)setPower(false);sleepMsg("🌙 تصبح على خير — التلفزيون طفي")};
 window.tvStop=function(){if(sleepEnd){sleepEnd=0;clearInterval(sleepTick);drawSleep()}if(isOn)setPower(false)};
-window.tvBack=function(){if(!$("set").hidden){closeSet();return true}return false};
+
+/* ===== ⋮ خيارات القناة (كبسة طويلة) ===== */
+let cmCh=null,cmMode=null,cmArm=false;
+function openChMenu(c){cmCh=c;cmMode=null;cmArm=false;$("chMenu").hidden=false;drawChMenu();setTimeout(()=>{const f=$("cmBody").querySelector("button");if(f)f.focus()},40)}
+function closeChMenu(){$("chMenu").hidden=true;cmCh=null;drawGrid()}
+function drawChMenu(){
+  const c=cmCh;if(!c)return;const k=c.name.toLowerCase();
+  $("cmName").textContent=c.name;
+  const lg=$("cmLogo");lg.innerHTML="";lg.className="logo";if(c.logo){lg.classList.add("img");const im=new Image();im.src=c.logo;im.referrerPolicy="no-referrer";im.onerror=()=>{im.remove();lg.textContent=initials(c.name)};lg.appendChild(im)}else lg.textContent=initials(c.name);
+  const B=$("cmBody");B.innerHTML="";
+  const big=(t,fn,cls)=>{const b=document.createElement("button");b.className="big "+(cls||"");b.textContent=t;b.onclick=fn;B.appendChild(b);return b};
+  if(!cmMode){
+    big("▶ شغّل القناة",()=>{closeChMenu();play(c)});
+    const fav=favs.includes(k);
+    big(fav?"★ شيلها من المفضلة":"☆ ضيفها للمفضلة",()=>{if(fav)favs=favs.filter(x=>x!==k);else favs.push(k);save();syncFav();flash(fav?"انشالت من المفضلة":"⭐ انضافت للمفضلة");closeChMenu()});
+    big("📂 انسخ لقائمة تانية",()=>{cmMode="copy";drawChMenu()});
+    big("✂️ انقل لقائمة تانية",()=>{cmMode="move";drawChMenu()});
+    big(cmArm?"⚠️ متأكد؟ اكبس كمان مرة للحذف":"🗑 احذف من «"+tabTitle(tab)+"»",()=>{if(!cmArm){cmArm=true;drawChMenu();setTimeout(()=>{cmArm=false;if(cmCh===c&&!cmMode)drawChMenu()},4000);return}
+      removeCh(tab,c);flash("🗑 انحذفت «"+c.name+"»");closeChMenu()},"red");
+  }else{
+    B.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:cmMode==="copy"?"📂 انسخ «"+c.name+"» لـ:":"✂️ انقل «"+c.name+"» من «"+tabTitle(tab)+"» لـ:"}));
+    tabsDef().filter(T=>T.id!==tab).forEach(T=>{const have=inList(T.id,c);
+      const b=big((have?"✔ ":"")+T.t,()=>{addCh(T.id,c);if(cmMode==="move")removeCh(tab,c);flash((cmMode==="move"?"✂️ انتقلت لـ «":"📂 انضافت لـ «")+T.t+"»");closeChMenu()});
+      if(have&&cmMode==="copy")b.disabled=true});
+    const nl=document.createElement("div");nl.className="sbar";
+    const inp=document.createElement("input");inp.className="search";inp.placeholder="أو قائمة جديدة…";inp.style.flex="1";
+    const nb=document.createElement("button");nb.className="sbtn green";nb.textContent="➕";nb.onclick=()=>{const v=inp.value.trim();if(!v)return;const id=newList(v);addCh(id,c);if(cmMode==="move")removeCh(tab,c);flash("✅ «"+c.name+"» بقائمة «"+v+"»");closeChMenu()};
+    nl.append(inp,nb);B.appendChild(nl);
+    big("← رجوع للخيارات",()=>{cmMode=null;drawChMenu()});
+  }
+}
+$("cmClose").onclick=closeChMenu;
+// ريموت التلفزيون: ضغطة طويلة على OK فوق القناة = الخيارات
+document.addEventListener("keydown",e=>{const a=document.activeElement;if((e.key==="Enter"||e.keyCode===23)&&e.repeat&&a&&a._c&&$("chMenu").hidden){e.preventDefault();openChMenu(a._c)}},true);
+$("chMenu").addEventListener("click",e=>{if(e.target.id==="chMenu")closeChMenu()});
+window.tvBack=function(){if(!$("chMenu").hidden){if(cmMode){cmMode=null;drawChMenu()}else closeChMenu();return true}if(!$("set").hidden){closeSet();return true}return false};
 $("gear").onclick=openSet;$("setClose").onclick=closeSet;
-document.addEventListener("keydown",e=>{if((e.key==="Escape"||e.key==="GoBack"||e.key==="BrowserBack")&&!$("set").hidden){e.preventDefault();closeSet()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="GoBack"||e.key==="BrowserBack"){if(!$("chMenu").hidden||!$("set").hidden){e.preventDefault();window.tvBack()}}});
 buildLists();
 if(!tabsDef().some(T=>T.id===tab)){tab="news"}
 if(curKey){const c=allItems().get(curKey);if(c)$("nowname").textContent="آخر قناة: "+c.name}
@@ -879,7 +977,7 @@ render();loadAll(false);
 (function(){
   var SEL='button:not([hidden]):not([disabled]),a[href]:not([hidden]),input:not([hidden]):not([type=hidden]),[tabindex]:not([tabindex="-1"])';
   function vis(e){if(e.closest('[hidden]'))return false;var r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'}
-  function all(){var s=document.getElementById('set');var root=(s&&!s.hidden)?s:document;return Array.prototype.filter.call(root.querySelectorAll(SEL),function(e){return vis(e)&&(root!==document||!e.closest('#set'))})}
+  function all(){var m=document.getElementById('chMenu'),s=document.getElementById('set');var root=(m&&!m.hidden)?m:(s&&!s.hidden)?s:document;return Array.prototype.filter.call(root.querySelectorAll(SEL),function(e){return vis(e)&&(root!==document||(!e.closest('#set')&&!e.closest('#chMenu')))})}
   function c(r){return{x:r.left+r.width/2,y:r.top+r.height/2}}
   function move(dir){
     var list=all();if(!list.length)return;
