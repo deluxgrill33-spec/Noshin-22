@@ -125,6 +125,11 @@ header{flex:none}h1{font-size:20px}
 .srow .ss{flex:none;width:22px;text-align:center}
 .srow .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .note.warn{color:var(--star)}
+.sethead{margin-top:calc(26px + env(safe-area-inset-top));justify-content:flex-start!important;gap:14px}
+.sbtn.back{font-size:16px;padding:10px 18px;border-radius:999px;background:var(--key-on);color:#fff;border-color:var(--led)}
+.pickbox{margin:-2px 0 6px;padding:8px 10px;border:1px dashed var(--led);border-radius:10px;display:flex;flex-direction:column;gap:6px}
+.pickbox .sbar{align-items:center}
+.gchips{padding:2px 0 6px}
 .sform{display:flex;flex-direction:column;gap:8px}
 
 /* --- ترتيب جديد: العنوان نازل شوي، أزرار تحت بتتحرك يمين ويسار --- */
@@ -194,7 +199,7 @@ h1{font-size:22px!important}
 </div>
 
 <div class="set" id="set" hidden role="dialog" aria-label="الإعدادات">
-  <div class="sethead"><b>⚙️ الإعدادات</b><button class="sbtn" id="setClose" data-f="close">✕ سكّر</button></div>
+  <div class="sethead"><button class="sbtn back" id="setClose" data-f="close">→ رجوع</button><b>⚙️ الإعدادات</b></div>
   <p class="note">🛡️ البرنامج بيشغّل بس قنوات من مصادر رسمية معروفة. اختار القسم، احذف القنوات اللي ما بدك ياها، أو ضيف من القنوات الشغالة. ✅ شغالة · ❌ ما بتشتغل هلق · ❔ لسا ما انفحصت</p>
   <div class="tabs" id="setTabs"></div>
   <div id="setBody"></div>
@@ -364,7 +369,7 @@ let hls=null,failTimer=null,osdTimer=null,loading=false;
 
 function ls(k,val){try{if(val===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(val))}catch(e){return null}}
 const st=ls("tv3")||{};
-tab=CURATED.some(L=>L.id===st.tab)?st.tab:"news";vol=st.vol??vol;muted=!!st.muted;favs=st.favs||[];curKey=st.curKey||null;
+tab=st.tab||"news";vol=st.vol??vol;muted=!!st.muted;favs=st.favs||[];curKey=st.curKey||null;
 v.volume=vol;v.muted=muted;
 function save(){ls("tv3",{tab,vol,muted:v.muted,favs,curKey})}
 
@@ -413,7 +418,8 @@ async function loadAll(force){render();return;
 setInterval(()=>loadAll(true),HOUR);
 
 function tabsDef(){
-  return CURATED.map(L=>({id:L.id,t:L.t}));
+  let extra=[];try{extra=(usr.tabs||[]).map(T=>({id:T.id,t:T.t,custom:true}))}catch(e){}
+  return CURATED.map(L=>({id:L.id,t:L.t})).concat(extra);
 }
 function itemsOf(id){
   if(id==="fav"){const all=allItems();return favs.map(k=>all.get(k)).filter(Boolean)}
@@ -556,7 +562,7 @@ CURATED.forEach(L=>{
 function mkCh(c,t){return {name:c[0],logo:LOGOS[c[0]]||"",cats:[t],urls:[].concat(c[1]),site:c[2]||""}}
 const usr=ls("tv3usr")||{rm:{},add:{}};usr.rm=usr.rm||{};usr.add=usr.add||{};
 function saveUsr(){ls("tv3usr",usr)}
-function tabTitle(id){const L=CURATED.find(x=>x.id===id);return L?L.t:id}
+function tabTitle(id){const L=tabsDef().find(x=>x.id===id);return L?L.t:id}
 function buildLists(){
   CURATED.forEach(L=>{
     const rm=usr.rm[L.id]||[];
@@ -565,18 +571,22 @@ function buildLists(){
     const seen=new Set(base.map(c=>c.name.toLowerCase()));
     LIST[L.id]=base.concat(add.filter(c=>!seen.has(c.name.toLowerCase())));
   });
+  (usr.tabs||[]).forEach(T=>{
+    const seen=new Set();
+    LIST[T.id]=(usr.add[T.id]||[]).map(c=>({name:c.name,logo:c.logo||"",cats:[T.t],urls:[].concat(c.urls),site:c.site||""})).filter(isOfficial).filter(c=>{const k=c.name.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
+  });
 }
 function inList(tid,c){return (LIST[tid]||[]).some(x=>x.name.toLowerCase()===c.name.toLowerCase())}
 function removeCh(tid,c){
   const k=c.name.toLowerCase();
   usr.add[tid]=(usr.add[tid]||[]).filter(x=>x.name.toLowerCase()!==k);
-  if(DEF[tid].some(x=>x.name.toLowerCase()===k)){usr.rm[tid]=usr.rm[tid]||[];if(!usr.rm[tid].includes(k))usr.rm[tid].push(k)}
+  if((DEF[tid]||[]).some(x=>x.name.toLowerCase()===k)){usr.rm[tid]=usr.rm[tid]||[];if(!usr.rm[tid].includes(k))usr.rm[tid].push(k)}
   favs=favs.filter(f=>f!==k);save();saveUsr();buildLists();render();
 }
 function addCh(tid,c){
   const k=c.name.toLowerCase();
   if(usr.rm[tid])usr.rm[tid]=usr.rm[tid].filter(x=>x!==k);
-  if(!DEF[tid].some(x=>x.name.toLowerCase()===k)&&!(usr.add[tid]||[]).some(x=>x.name.toLowerCase()===k)){
+  if(!(DEF[tid]||[]).some(x=>x.name.toLowerCase()===k)&&!(usr.add[tid]||[]).some(x=>x.name.toLowerCase()===k)){
     usr.add[tid]=usr.add[tid]||[];usr.add[tid].push({name:c.name,urls:c.urls,site:c.site||"",logo:c.logo||""});
   }
   saveUsr();buildLists();render();
@@ -638,14 +648,17 @@ function isOfficial(c){c.urls=c.urls.filter(urlOk);return c.urls.length>0}
 /* 📥 قوائم m3u */
 const m3u={url:"",items:[],q:"",shown:40,busy:false,msg:""};
 function shortUrl(u){try{const x=new URL(u);return (x.hostname+x.pathname).slice(0,40)}catch(e){return u.slice(0,40)}}
-function m3uFiltered(){const q=m3u.q.trim().toLowerCase();return q?m3u.items.filter(c=>c.name.toLowerCase().includes(q)||c.cats.join(" ").includes(q)):m3u.items}
+function m3uFiltered(){let a=m3u.items;if(m3u.g&&m3u.g!=="all")a=a.filter(c=>(c.cats.length?c.cats:["undefined"]).includes(m3u.g));const q=m3u.q.trim().toLowerCase();return q?a.filter(c=>c.name.toLowerCase().includes(q)||c.cats.join(" ").includes(q)):a}
+function newList(name){usr.tabs=usr.tabs||[];const ex=tabsDef().find(T=>T.t===name);if(ex)return ex.id;const id="u"+Date.now().toString(36);usr.tabs.push({id,t:name});saveUsr();buildLists();render();return id}
+let pick=null;
+function flash(t){const e=$("sleepToast");if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2400)}
 async function loadM3U(u){
   if(!/^https?:\/\/.+/i.test(u)){m3u.msg="اكتب رابط القائمة، لازم يبلش بـ https://";renderSet();return}
   m3u.busy=true;m3u.msg="⏳ عم يجيب القائمة…";renderSet();
   const t=await getText(u,20000);m3u.busy=false;
   if(!t||t.indexOf("#EXTINF")<0){m3u.msg="❌ ما قدرت جيب القائمة أو الرابط مو قائمة m3u";m3u.items=[];renderSet();return}
   const all=parseM3U(t).map(c=>({name:c.name,logo:c.logo,cats:c.cats,urls:c.urls,site:""}));
-  m3u.url=u;m3u.items=all.filter(isOfficial);m3u.q="";m3u.shown=40;
+  m3u.url=u;m3u.items=all.filter(isOfficial);m3u.q="";m3u.g="all";m3u.shown=40;
   const blocked=all.length-m3u.items.length;
   m3u.msg="✅ لقيت "+all.length+" قناة — "+m3u.items.length+" من مصادر رسمية"+(blocked?" · 🚫 "+blocked+" قناة مصدرها مو رسمي، ما رح تنعرض ولا تشتغل":"");
   usr.lists=usr.lists||[];if(!usr.lists.includes(u)){usr.lists.unshift(u);usr.lists=usr.lists.slice(0,8);saveUsr()}
@@ -665,7 +678,7 @@ function renderSet(){
   if($("set").hidden)return;
   const focusTxt=document.activeElement&&$("set").contains(document.activeElement)?document.activeElement.dataset.f:null;
   const st=$("setTabs");st.innerHTML="";
-  CURATED.forEach(L=>{const b=document.createElement("button");b.className="tab";b.setAttribute("aria-selected",L.id===setTab?"true":"false");
+  tabsDef().forEach(L=>{const b=document.createElement("button");b.className="tab";b.setAttribute("aria-selected",L.id===setTab?"true":"false");
     b.dataset.f="tab-"+L.id;b.innerHTML=L.t+"<b>"+(LIST[L.id]||[]).length+"</b>";
     b.onclick=()=>{setTab=L.id;showDead=false;renderSet();openCheck()};st.appendChild(b)});
   const B=$("setBody");B.innerHTML="";
@@ -681,10 +694,27 @@ function renderSet(){
   bar.append(b1,b2);B.appendChild(bar);
   if(!mine.length)B.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:"ما في قنوات بهالقسم — ضيف من تحت"}));
   mine.forEach((c,i)=>{const p=btn("▶",()=>{closeSet();play(c)},"sbtn sm");p.dataset.f="p"+i;
-    const r=btn("🗑 احذف",()=>{removeCh(setTab,c);renderSet()},"sbtn sm red");r.dataset.f="r"+i;
-    B.appendChild(row(c,[p,r]))});
+    const k=c.name.toLowerCase();
+    const mv=btn("📂",()=>{pick=pick===k?null:k;renderSet()},"sbtn sm"+(pick===k?" green":""));mv.dataset.f="mv"+i;mv.title="لقائمة تانية";
+    const r=btn("🗑",()=>{removeCh(setTab,c);renderSet()},"sbtn sm red");r.dataset.f="r"+i;
+    B.appendChild(row(c,[p,mv,r]));
+    if(pick===k){
+      const box=document.createElement("div");box.className="pickbox";
+      const others=tabsDef().filter(T=>T.id!==setTab);
+      box.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:"📂 «"+c.name+"» — اختار القائمة:"}));
+      const cp=document.createElement("div");cp.className="sbar";
+      cp.appendChild(Object.assign(document.createElement("span"),{className:"note",textContent:"انسخ لـ:"}));
+      others.forEach((T,j)=>{const have=inList(T.id,c);const b=btn((have?"✔ ":"➕ ")+T.t,()=>{if(!have){addCh(T.id,c);flash("✅ انضافت لـ «"+T.t+"»")}renderSet()},"sbtn sm"+(have?"":" green"));b.dataset.f="cp"+i+"-"+j;b.disabled=have;cp.appendChild(b)});
+      box.appendChild(cp);
+      const mvr=document.createElement("div");mvr.className="sbar";
+      mvr.appendChild(Object.assign(document.createElement("span"),{className:"note",textContent:"انقل لـ:"}));
+      others.forEach((T,j)=>{const b=btn("✂️ "+T.t,()=>{addCh(T.id,c);removeCh(setTab,c);pick=null;flash("✅ انتقلت لـ «"+T.t+"»");renderSet()},"sbtn sm");b.dataset.f="mvt"+i+"-"+j;mvr.appendChild(b)});
+      box.appendChild(mvr);
+      B.appendChild(box);
+    }
+  });
 
-  const cand=CATALOG[setTab].filter(c=>!inList(setTab,c));
+  const cand=(CATALOG[setTab]||[]).filter(c=>!inList(setTab,c));
   B.appendChild(h3("➕ قنوات ممكن تضيفها"));
   const ok=cand.filter(c=>statusOf(c)==="ok"),unk=cand.filter(c=>statusOf(c)==="?"),bad=cand.filter(c=>statusOf(c)==="bad");
   const bar2=document.createElement("div");bar2.className="sbar";
@@ -696,6 +726,23 @@ function renderSet(){
     const t=btn(showDead?"اخفي اللي ما بتشتغل":"اعرض كمان اللي ما بتشتغل هلق ("+bad.length+")",()=>{showDead=!showDead;renderSet()},"sbtn ghost");t.dataset.f="sd";B.appendChild(t);
     if(showDead)bad.forEach((c,i)=>{const a=btn("➕ أضف",()=>{addCh(setTab,c);renderSet()},"sbtn sm");a.dataset.f="b"+i;B.appendChild(row(c,[a]))});
   }
+
+  /* 📂 القوائم */
+  B.appendChild(h3("📂 القوائم"));
+  const lf=document.createElement("div");lf.className="sform";
+  (usr.tabs||[]).forEach((T,i)=>{
+    const r=document.createElement("div");r.className="srow";
+    const inp=document.createElement("input");inp.className="search";inp.value=T.t;inp.style.flex="1";inp.dataset.f="ln"+i;
+    inp.onchange=()=>{const v=inp.value.trim();if(v){T.t=v;saveUsr();buildLists();render();renderSet()}};
+    const d=btn(arm==="dl"+T.id?"⚠️ متأكد؟":"🗑",()=>{if(!armed("dl"+T.id))return;usr.tabs=usr.tabs.filter(x=>x.id!==T.id);delete usr.add[T.id];if(setTab===T.id)setTab="news";if(tab===T.id){tab="news";save()}saveUsr();buildLists();render();renderSet()},"sbtn sm red");d.dataset.f="ld"+i;
+    r.append(inp,d);lf.appendChild(r);
+  });
+  if(!(usr.tabs||[]).length)lf.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:"لسا ما عملت قوائم خاصة فيك. (أخبار، عربية، كردي، تركي، ألماني بيضلوا متل ما هني)"}));
+  const nl=document.createElement("div");nl.className="srow";
+  const nli=document.createElement("input");nli.className="search";nli.id="newList";nli.placeholder="اسم قائمة جديدة، مثلًا: رياضة، أطفال، أفلام";nli.style.flex="1";
+  const nlb=btn("➕ قائمة جديدة",()=>{const v=$("newList").value.trim();if(!v)return;const id=newList(v);setTab=id;flash("✅ انعملت قائمة «"+v+"»");renderSet()},"sbtn sm green");nlb.dataset.f="nl";
+  nl.append(nli,nlb);lf.appendChild(nl);
+  B.appendChild(lf);
 
   /* 📥 قائمة m3u */
   B.appendChild(h3("📥 أضف من قائمة m3u"));
@@ -714,6 +761,17 @@ function renderSet(){
     const q=document.createElement("input");q.className="search";q.id="mQ";q.placeholder="🔎 دوّر على قناة بالقائمة";q.value=m3u.q;
     q.oninput=()=>{m3u.q=q.value;m3u.shown=40;renderSet();const e=$("mQ");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}};
     mf.appendChild(q);
+    // الأقسام حسب group-title بالقائمة
+    const groups={};m3u.items.forEach(c=>(c.cats.length?c.cats:["undefined"]).forEach(g=>{groups[g]=(groups[g]||0)+1}));
+    const gs=Object.keys(groups).sort((a,b)=>groups[b]-groups[a]);
+    if(gs.length>1){
+      const gb=document.createElement("div");gb.className="tabs gchips";
+      [["all","الكل ("+m3u.items.length+")"]].concat(gs.map(g=>[g,catLabel(g)+" ("+groups[g]+")"])).forEach(([g,t],j)=>{
+        const b=btn(t,()=>{m3u.g=g;m3u.shown=40;renderSet()},"tab");b.setAttribute("aria-selected",(m3u.g||"all")===g?"true":"false");b.dataset.f="g"+j;gb.appendChild(b)});
+      mf.appendChild(gb);
+      if(m3u.g&&m3u.g!=="all"){const gname=catLabel(m3u.g);
+        const nb2=btn("📂 اعمل قائمة «"+gname+"» من هالقسم",()=>{const id=newList(gname);m3uFiltered().forEach(c=>addCh(id,c));setTab=id;flash("✅ انعملت قائمة «"+gname+"» وفيها "+(LIST[id]||[]).length+" قناة");renderSet()},"sbtn sm green");nb2.dataset.f="mkgl";mf.appendChild(nb2)}
+    }
     const list=m3uFiltered();
     const vis=list.slice(0,m3u.shown);
     const bar=document.createElement("div");bar.className="sbar";
@@ -752,8 +810,8 @@ function renderSet(){
 }
 let arm=null,armT=null;
 function armed(k){if(arm===k){arm=null;clearTimeout(armT);return true}arm=k;clearTimeout(armT);armT=setTimeout(()=>{arm=null;renderSet()},5000);renderSet();return false}
-function openCheck(){const mine=LIST[setTab]||[];const cand=CATALOG[setTab].filter(c=>!inList(setTab,c));checkMany(mine.concat(cand),false)}
-function openSet(){setTab=CURATED.some(L=>L.id===tab)?tab:"news";$("set").hidden=false;document.body.classList.add("setopen");renderSet();
+function openCheck(){const mine=LIST[setTab]||[];const cand=(CATALOG[setTab]||[]).filter(c=>!inList(setTab,c));checkMany(mine.concat(cand),false)}
+function openSet(){setTab=tabsDef().some(L=>L.id===tab)?tab:"news";$("set").hidden=false;document.body.classList.add("setopen");renderSet();
   setTimeout(()=>{const e=$("setClose");if(e)e.focus()},50);openCheck()}
 function closeSet(){$("set").hidden=true;document.body.classList.remove("setopen");const g=$("gear");if(g)g.focus()}
 
@@ -787,6 +845,7 @@ window.tvBack=function(){if(!$("set").hidden){closeSet();return true}return fals
 $("gear").onclick=openSet;$("setClose").onclick=closeSet;
 document.addEventListener("keydown",e=>{if((e.key==="Escape"||e.key==="GoBack"||e.key==="BrowserBack")&&!$("set").hidden){e.preventDefault();closeSet()}});
 buildLists();
+if(!tabsDef().some(T=>T.id===tab)){tab="news"}
 if(curKey){const c=allItems().get(curKey);if(c)$("nowname").textContent="آخر قناة: "+c.name}
 render();loadAll(false);
 /* app version: no service worker */
