@@ -650,18 +650,24 @@ const m3u={url:"",items:[],q:"",shown:40,busy:false,msg:""};
 function shortUrl(u){try{const x=new URL(u);return (x.hostname+x.pathname).slice(0,40)}catch(e){return u.slice(0,40)}}
 function m3uFiltered(){let a=m3u.items;if(m3u.g&&m3u.g!=="all")a=a.filter(c=>(c.cats.length?c.cats:["undefined"]).includes(m3u.g));const q=m3u.q.trim().toLowerCase();return q?a.filter(c=>c.name.toLowerCase().includes(q)||c.cats.join(" ").includes(q)):a}
 function newList(name){usr.tabs=usr.tabs||[];const ex=tabsDef().find(T=>T.t===name);if(ex)return ex.id;const id="u"+Date.now().toString(36);usr.tabs.push({id,t:name});saveUsr();buildLists();render();return id}
-let pick=null;
+let pick=null,allCountries=null;
+const IPTV_BASE="https://iptv-org.github.io/iptv/",IPTV_API="https://iptv-org.github.io/api/";
+const WEBLISTS={
+  lang:[["languages/ara.m3u","عربي"],["languages/kur.m3u","كردي"],["languages/ckb.m3u","كردي سوراني"],["languages/tur.m3u","تركي"],["languages/deu.m3u","ألماني"],["languages/eng.m3u","إنجليزي"]],
+  country:[["countries/sy.m3u","سوريا"],["countries/iq.m3u","العراق"],["countries/lb.m3u","لبنان"],["countries/jo.m3u","الأردن"],["countries/ps.m3u","فلسطين"],["countries/sa.m3u","السعودية"],["countries/ae.m3u","الإمارات"],["countries/qa.m3u","قطر"],["countries/kw.m3u","الكويت"],["countries/om.m3u","عُمان"],["countries/eg.m3u","مصر"],["countries/ma.m3u","المغرب"],["countries/tn.m3u","تونس"],["countries/dz.m3u","الجزائر"],["countries/tr.m3u","تركيا"],["countries/de.m3u","ألمانيا"]],
+  cat:[["categories/news.m3u","أخبار"],["categories/kids.m3u","أطفال"],["categories/documentary.m3u","وثائقي"],["categories/cooking.m3u","طبخ"],["categories/religious.m3u","ديني"],["categories/music.m3u","موسيقى"],["categories/education.m3u","تعليم"],["categories/entertainment.m3u","منوعات"],["categories/movies.m3u","أفلام"],["categories/series.m3u","مسلسلات"]]
+};
 function flash(t){const e=$("sleepToast");if(!e)return;e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2400)}
 async function loadM3U(u){
   if(!/^https?:\/\/.+/i.test(u)){m3u.msg="اكتب رابط القائمة، لازم يبلش بـ https://";renderSet();return}
-  m3u.busy=true;m3u.msg="⏳ عم يجيب القائمة…";renderSet();
-  const t=await getText(u,20000);m3u.busy=false;
+  m3u.busy=true;m3u.url=u;m3u.msg="⏳ عم يجيب القائمة… (القوائم الكبيرة بتاخد شوي)";renderSet();
+  const t=await getText(u,45000);m3u.busy=false;
   if(!t||t.indexOf("#EXTINF")<0){m3u.msg="❌ ما قدرت جيب القائمة أو الرابط مو قائمة m3u";m3u.items=[];renderSet();return}
   const all=parseM3U(t).map(c=>({name:c.name,logo:c.logo,cats:c.cats,urls:c.urls,site:""}));
   m3u.url=u;m3u.items=all.filter(isOfficial);m3u.q="";m3u.g="all";m3u.shown=40;
   const blocked=all.length-m3u.items.length;
   m3u.msg="✅ لقيت "+all.length+" قناة — "+m3u.items.length+" من مصادر رسمية"+(blocked?" · 🚫 "+blocked+" قناة مصدرها مو رسمي، ما رح تنعرض ولا تشتغل":"");
-  usr.lists=usr.lists||[];if(!usr.lists.includes(u)){usr.lists.unshift(u);usr.lists=usr.lists.slice(0,8);saveUsr()}
+  usr.lists=usr.lists||[];if(!u.startsWith(IPTV_BASE)&&!usr.lists.includes(u)){usr.lists.unshift(u);usr.lists=usr.lists.slice(0,8);saveUsr()}
   renderSet();
 }
 let setTab="news",showDead=false;
@@ -756,6 +762,21 @@ function renderSet(){
       const x=btn("✕",()=>{usr.lists=usr.lists.filter(z=>z!==u);saveUsr();renderSet()},"sbtn sm red");x.dataset.f="svx"+i;sv.append(b,x)});
     mf.appendChild(sv);
   }
+  /* 🌐 قوائم جاهزة من النت (iptv-org) */
+  const web=document.createElement("div");web.className="pickbox";
+  web.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:"🌐 قوائم جاهزة من النت — اكبس وحدة وبتنجاب لحالها:"}));
+  [["🗣️ لغة",WEBLISTS.lang],["🏳️ بلد",WEBLISTS.country],["🎬 موضوع",WEBLISTS.cat]].forEach(([lbl,arr],gi)=>{
+    const r=document.createElement("div");r.className="tabs gchips";
+    r.appendChild(Object.assign(document.createElement("span"),{className:"note",textContent:lbl+":"}));
+    arr.forEach(([u,t],j)=>{const full=IPTV_BASE+u;const b=btn(t,()=>loadM3U(full),"tab");b.setAttribute("aria-selected",m3u.url===full?"true":"false");b.dataset.f="w"+gi+"-"+j;r.appendChild(b)});
+    web.appendChild(r);
+  });
+  const cs=document.createElement("select");cs.className="search";cs.dataset.f="wsel";
+  cs.innerHTML='<option value="">🌍 بلد تاني من كل العالم…</option>'+(allCountries||[]).map(c=>`<option value="${c.code.toLowerCase()}">${c.flag||""} ${c.name}</option>`).join("");
+  cs.onfocus=cs.onclick=async()=>{if(!allCountries){const t=await getText(IPTV_API+"countries.json",15000);try{allCountries=JSON.parse(t).sort((a,b)=>a.name.localeCompare(b.name))}catch(e){allCountries=[]}renderSet()}};
+  cs.onchange=()=>{if(cs.value)loadM3U(IPTV_BASE+"countries/"+cs.value+".m3u")};
+  web.appendChild(cs);
+  mf.appendChild(web);
   if(m3u.msg)mf.appendChild(Object.assign(document.createElement("p"),{className:"note",textContent:m3u.msg}));
   if(m3u.items.length){
     const q=document.createElement("input");q.className="search";q.id="mQ";q.placeholder="🔎 دوّر على قناة بالقائمة";q.value=m3u.q;
