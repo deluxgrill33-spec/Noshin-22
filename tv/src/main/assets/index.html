@@ -127,11 +127,24 @@ header{flex:none}h1{font-size:20px}
 .note.warn{color:var(--star)}
 .reorderbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:var(--key-on);color:#fff;font-size:13px}
 .reorderbar[hidden]{display:none}
-.ch.moving{border-style:dashed;border-color:var(--led);cursor:default}
+.ch.moving{border-style:dashed;border-color:var(--led);cursor:grab}
+.ch.lifted{background:var(--led)!important;color:#06120f;border-style:solid;transform:scale(1.03);box-shadow:0 8px 24px rgba(62,230,196,.35)}
+.ch.lifted .t i{color:#06120f}
+.ch.drop{opacity:.85}
+.mvtag{margin-inline-start:auto;flex:none;font-size:16px;color:var(--muted);white-space:nowrap}
+.ch.lifted .mvtag{color:#06120f;font-weight:700}
+.ch.drop .mvtag{color:var(--led)}
+.dropend{border-color:var(--led)!important;color:var(--led)!important}
+.reorderbar{flex-wrap:wrap}
+.reorderbar #roHint{flex:1 1 100%;order:3}
+.romodes{display:flex;gap:6px}
+.romodes .tab{padding:4px 12px;font-size:13px;color:#fff;border-color:#ffffff55}
+.romodes .tab[aria-selected="true"]{background:#fff;color:var(--key-on)}
+.rk.on{background:var(--key-on);color:#fff}
 .mvctl{margin-inline-start:auto;display:flex;gap:3px;flex:none}
 .mvb{width:30px;height:32px;border-radius:8px;border:1px solid var(--bezel-edge);background:#0b0e11;color:var(--ink);font-size:13px;padding:0}
 .mvb:focus-visible{outline:2px solid var(--led)}
-.grid:has(.moving){grid-template-columns:1fr}
+.grid:has(.moving){grid-template-columns:repeat(2,minmax(0,1fr))}
 #noise,#testcard{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
 #noise[hidden],#testcard[hidden]{display:none}
 .overlay.fail{background:transparent!important;justify-content:flex-end;padding-bottom:8px;gap:6px}
@@ -231,12 +244,17 @@ h1{font-size:22px!important}
       <button class="rk" id="sleepDn" aria-label="نقّص مؤقت النوم"><span>−</span><small>🌙 نوم</small></button>
       <button class="rk sleepinfo" id="sleepBtn" aria-label="مؤقت النوم"><span>🌙</span><small>مؤقت</small></button>
       <button class="rk" id="sleepUp" aria-label="زيد مؤقت النوم"><span>+</span><small>🌙 نوم</small></button>
+      <button class="rk" id="moveBtn" aria-label="تحريك وترتيب"><span>✋</span><small>تحريك</small></button>
       <button class="rk" id="gear" aria-label="الإعدادات"><span>⚙️</span><small>ضبط</small></button>
     </div>
   </section>
 
   <div class="tabs" id="tabs" role="tablist" aria-label="القوائم"></div>
-  <div class="reorderbar" id="reorderBar" hidden><span>↕️ عم ترتّب «<b id="roName"></b>» — استعمل ⏫ ▲ ▼ ⏬</span><button class="sbtn green" id="roDone">✔ خلصت</button></div>
+  <div class="reorderbar" id="reorderBar" hidden>
+    <div class="romodes"><button class="tab" id="roCh">القنوات</button><button class="tab" id="roTabs">القوائم</button></div>
+    <span id="roHint">✋ اكبس على قناة لتشيلها، وبعدين اكبس مكان ما بدك تحطها</span>
+    <button class="sbtn green" id="roDone">✔ خلصت</button>
+  </div>
   <div id="list"><div class="grid" id="grid"></div></div>
   <input id="q" hidden><div id="chips" hidden></div><span id="status" hidden></span><button id="refresh" hidden></button>
 </div>
@@ -492,7 +510,7 @@ function render(msg){
     const b=document.createElement("button");b.className="tab";b.setAttribute("role","tab");
     b.setAttribute("aria-selected",T.id===tab?"true":"false");
     b.innerHTML=T.t+"<b>"+itemsOf(T.id).length+"</b>";
-    b.onclick=()=>{tab=T.id;cat="all";shown=60;if(reorder){$("roName").textContent=T.t}save();render()};
+    b.onclick=()=>{tab=T.id;cat="all";shown=60;lifted=null;save();render()};
     $("tabs").appendChild(b);
   });
   const counts={};itemsOf(tab).forEach(c=>c.cats.forEach(x=>counts[x]=(counts[x]||0)+1));
@@ -506,10 +524,29 @@ function render(msg){
   drawGrid();
 }
 function initials(n){return n.replace(/[^\p{L}\p{N} ]/gu,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"TV"}
-let reorder=false;
+let reorder=false,roMode="ch",lifted=null;
+function focusCh(k){setTimeout(()=>{const e=[...$("grid").querySelectorAll(".ch")].find(x=>(x._k||"")===k);if(e){e.focus();e.scrollIntoView({block:"nearest"})}},20)}
+function placeCh(tid,fromK,toK){ // بيحط القناة المرفوعة محل القناة اللي كبست عليها
+  const names=(LIST[tid]||[]).map(x=>x.name.toLowerCase());const i=names.indexOf(fromK);let j=names.indexOf(toK);if(i<0||j<0)return;
+  names.splice(i,1);names.splice(j,0,fromK);usr.ord=usr.ord||{};usr.ord[tid]=names;saveUsr();buildLists();
+}
+function placeTab(fromId,toId){const ids=tabsDef().map(T=>T.id);const i=ids.indexOf(fromId),j=ids.indexOf(toId);if(i<0||j<0)return;ids.splice(i,1);ids.splice(j,0,fromId);usr.tord=ids;saveUsr();render()}
+function drawTabsOrder(g){
+  tabsDef().forEach(T=>{const b=document.createElement("button");b.className="ch moving";b._k="tab:"+T.id;
+    const k="tab:"+T.id;if(lifted===k)b.classList.add("lifted");else if(lifted)b.classList.add("drop");
+    b.innerHTML='<span class="logo">📂</span><span class="t"><b></b><i></i></span><span class="mvtag"></span>';
+    b.querySelector("b").textContent=T.t;b.querySelector("i").textContent=(LIST[T.id]||[]).length+" قناة";
+    b.querySelector(".mvtag").textContent=lifted===k?"✋":lifted?"⬇":"";
+    b.onclick=()=>{if(!lifted){lifted=k;drawGrid();focusCh(k);return}if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
+      const from=lifted;lifted=null;placeTab(from.slice(4),T.id);drawGrid();focusCh(from);flash("✔ انحطت القائمة بمكانها")};
+    g.appendChild(b)});
+}
 function drawGrid(){
   const g=$("grid");g.innerHTML="";
   const rb=$("reorderBar");if(rb)rb.hidden=!reorder;
+  if(reorder){$("roCh").setAttribute("aria-selected",roMode==="ch"?"true":"false");$("roTabs").setAttribute("aria-selected",roMode==="tabs"?"true":"false");
+    $("roHint").textContent=lifted?"⬇ هلق اكبس على المكان اللي بدك تحطها فيه (أو عليها لتلغي)":(roMode==="ch"?"✋ «"+tabTitle(tab)+"»: اكبس على قناة لتشيلها، وبعدين على مكانها الجديد":"✋ اكبس على قائمة لتشيلها، وبعدين على مكانها الجديد");
+    if(roMode==="tabs"){drawTabsOrder(g);return}}
   const a=filtered();
   if(!a.length){g.innerHTML=`<div class="empty">${tab==="fav"?"ما في قنوات مفضلة لسا — شغّل قناة واضغط ☆ لتضيفها":"ما في قنوات هون"}</div>`;return}
   (reorder?a:a.slice(0,shown)).forEach((c,i)=>{
@@ -521,12 +558,16 @@ function drawGrid(){
     const t=document.createElement("span");t.className="t";
     t.innerHTML=`<b></b><i></i>`;t.querySelector("b").textContent=c.name;
     t.querySelector("i").textContent=(k===curKey&&isOn)?"● عم تشتغل":(statusOf(c)==="bad"?"✖ ما بتشتغل هلق":"");
-    b._c=c;
+    b._c=c;b._k=k;
     if(reorder){
-      const ctl=document.createElement("span");ctl.className="mvctl";
-      [["top","⏫"],["up","▲"],["down","▼"],["bottom","⏬"]].forEach(([to,t])=>{const s=document.createElement("button");s.className="mvb";s.textContent=t;s.setAttribute("aria-label",to);
-        s.onclick=e=>{e.stopPropagation();moveCh(tab,c,to);drawGrid();const nb=[...$("grid").querySelectorAll(".ch")].find(x=>x._c&&x._c.name===c.name);if(nb){const f=nb.querySelector('.mvb[aria-label="'+to+'"]');if(f)f.focus();nb.scrollIntoView({block:"nearest"})}};ctl.appendChild(s)});
-      b.classList.add("moving");b.append(lg,t,ctl);b.onclick=null;g.appendChild(b);return;
+      b.classList.add("moving");if(lifted===k)b.classList.add("lifted");else if(lifted)b.classList.add("drop");
+      const tag=document.createElement("span");tag.className="mvtag";tag.textContent=lifted===k?"✋":lifted?"⬇":"";
+      b.append(lg,t,tag);
+      b.onclick=()=>{
+        if(!lifted){lifted=k;drawGrid();focusCh(k);return}
+        if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
+        const from=lifted;lifted=null;placeCh(tab,from,k);drawGrid();focusCh(from);flash("✔ انحطت بمكانها")};
+      g.appendChild(b);return;
     }
     const dots=document.createElement("span");dots.className="dots";dots.textContent="⋮";dots.setAttribute("aria-label","خيارات");
     b.append(lg,t,dots);
@@ -537,6 +578,9 @@ function drawGrid(){
     b.onclick=e=>{if(lpFired){lpFired=false;return}if(e.target.closest(".dots")){openChMenu(c);return}play(c)};
     g.appendChild(b);
   });
+  if(reorder&&lifted){const z=document.createElement("button");z.className="more dropend";z.style.gridColumn="1/-1";z.textContent="⬇ حطها بآخر القائمة";
+    z.onclick=()=>{const from=lifted;lifted=null;moveCh(tab,{name:from},"bottom");drawGrid();focusCh(from)};g.appendChild(z)}
+  if(reorder)return;
   if(a.length>shown){const m=document.createElement("button");m.className="more";m.style.gridColumn="1/-1";
     m.textContent=`اعرض كمان (${a.length-shown} قناة)`;m.onclick=()=>{shown+=60;drawGrid()};g.appendChild(m)}
 }
@@ -547,10 +591,28 @@ function noiseOn(){
   const ctx=cv.getContext("2d"),img=ctx.createImageData(160,90),d=img.data;let last=0;
   cancelAnimationFrame(noiseRAF);
   const step=t=>{if(t-last>45){last=t;for(let i=0;i<d.length;i+=4){const v=Math.random()*255|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}ctx.putImageData(img,0,0)}noiseRAF=requestAnimationFrame(step)};
-  noiseRAF=requestAnimationFrame(step);
+  noiseRAF=requestAnimationFrame(step);hissOn();
   clearTimeout(noiseT);noiseT=setTimeout(()=>{cancelAnimationFrame(noiseRAF);cv.hidden=true;tc.removeAttribute("hidden")},3500);
 }
-function noiseOff(){cancelAnimationFrame(noiseRAF);clearTimeout(noiseT);$("noise").hidden=true;$("testcard").setAttribute("hidden","")}
+let actx=null,hiss=null;
+document.addEventListener("pointerdown",()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(e){}},{once:true});
+function hissOn(){
+  try{
+    if(v.muted||vol===0)return;
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume();
+    hissOff(true);
+    const len=actx.sampleRate*2,buf=actx.createBuffer(1,len,actx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const src=actx.createBufferSource();src.buffer=buf;src.loop=true;
+    const bp=actx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=3200;bp.Q.value=.6;
+    const g=actx.createGain();const now=actx.currentTime,lv=0.16*vol;
+    g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(lv,now+.08);g.gain.setValueAtTime(lv,now+2.7);g.gain.linearRampToValueAtTime(0,now+3.5);
+    src.connect(bp);bp.connect(g);g.connect(actx.destination);src.start();src.stop(now+3.6);
+    hiss={src,g};src.onended=()=>{if(hiss&&hiss.src===src)hiss=null};
+  }catch(e){}
+}
+function hissOff(now){if(!hiss)return;try{const t=actx.currentTime;hiss.g.gain.cancelScheduledValues(t);hiss.g.gain.setValueAtTime(hiss.g.gain.value,t);hiss.g.gain.linearRampToValueAtTime(0,t+(now?0.01:.15));hiss.src.stop(t+(now?0.02:.2))}catch(e){}hiss=null}
+function noiseOff(){hissOff();cancelAnimationFrame(noiseRAF);clearTimeout(noiseT);$("noise").hidden=true;$("testcard").setAttribute("hidden","")}
 function crt(kind){const e=$("crt");e.hidden=false;e.className="crt";void e.offsetWidth;e.className="crt "+kind;clearTimeout(e._t);e._t=setTimeout(()=>{e.hidden=true;e.className="crt"},800)}
 function state(kind,text,small){
   const ov=$("ov");
@@ -996,13 +1058,16 @@ function drawChMenu(){
   }
 }
 $("cmClose").onclick=closeChMenu;
-function startReorder(){reorder=true;$("roName").textContent=tabTitle(tab);drawGrid();const f=$("grid").querySelector(".mvb");if(f)f.focus()}
-function stopReorder(){reorder=false;drawGrid();flash("✔ انحفظ الترتيب")}
+function startReorder(mode){reorder=true;roMode=mode||"ch";lifted=null;$("moveBtn").classList.add("on");drawGrid();const f=$("grid").querySelector(".ch");if(f)f.focus();$("reorderBar").scrollIntoView({block:"nearest"})}
+function stopReorder(){reorder=false;lifted=null;$("moveBtn").classList.remove("on");render();flash("✔ انحفظ الترتيب")}
+$("moveBtn").onclick=()=>{if(reorder)stopReorder();else startReorder("ch")};
+$("roCh").onclick=()=>{roMode="ch";lifted=null;drawGrid()};
+$("roTabs").onclick=()=>{roMode="tabs";lifted=null;drawGrid()};
 $("roDone").onclick=stopReorder;
 // ريموت التلفزيون: ضغطة طويلة على OK فوق القناة = الخيارات
 document.addEventListener("keydown",e=>{const a=document.activeElement;if((e.key==="Enter"||e.keyCode===23)&&e.repeat&&a&&a._c&&$("chMenu").hidden){e.preventDefault();openChMenu(a._c)}},true);
 $("chMenu").addEventListener("click",e=>{if(e.target.id==="chMenu")closeChMenu()});
-window.tvBack=function(){if(reorder&&$("chMenu").hidden&&$("set").hidden){stopReorder();return true}if(!$("chMenu").hidden){if(cmMode){cmMode=null;drawChMenu()}else closeChMenu();return true}if(!$("set").hidden){closeSet();return true}return false};
+window.tvBack=function(){if(reorder&&$("chMenu").hidden&&$("set").hidden){if(lifted){lifted=null;drawGrid();return true}stopReorder();return true}if(!$("chMenu").hidden){if(cmMode){cmMode=null;drawChMenu()}else closeChMenu();return true}if(!$("set").hidden){closeSet();return true}return false};
 $("gear").onclick=openSet;$("setClose").onclick=closeSet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="GoBack"||e.key==="BrowserBack"){if(!$("chMenu").hidden||!$("set").hidden){e.preventDefault();window.tvBack()}}});
 buildLists();
