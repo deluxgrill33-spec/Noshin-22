@@ -97,7 +97,7 @@ body{height:100vh;height:100dvh;padding:8px 12px 0}
 .wrap{height:100%;gap:8px}
 header{flex:none}h1{font-size:20px}
 .tv{flex:none;padding:8px;border-radius:14px}
-.screen{max-height:34vh;margin:0 auto}
+.screen{max-height:46vh;margin:0 auto}
 .panel{margin-top:6px}.fav{display:none}
 .remote{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:6px}
 .rk{height:42px}.rk.wide{grid-column:auto;height:42px;flex-direction:column;gap:0}.rk.wide small{font-size:10px}
@@ -125,6 +125,18 @@ header{flex:none}h1{font-size:20px}
 .srow .ss{flex:none;width:22px;text-align:center}
 .srow .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .note.warn{color:var(--star)}
+.rk[hidden]{display:none!important}
+body{padding-left:6px!important;padding-right:6px!important}
+.tv{padding:5px!important}
+.screen{border-radius:6px;overflow:hidden}
+.topsearch{flex:none;width:100%;padding:10px 14px;border-radius:12px;font-size:15px}
+.bug.sleep .dot{background:#2ecc71!important;box-shadow:0 0 10px #2ecc71!important}
+.bug.sleep{border-color:#2ecc7188}
+.grid.dragging .ch.moving{touch-action:none}
+.ch.moving{touch-action:none;user-select:none;-webkit-user-select:none}
+.ch.ghost{position:fixed!important;z-index:90;pointer-events:none;opacity:.92;transform:scale(1.05) rotate(-1deg);box-shadow:0 14px 30px rgba(0,0,0,.6);background:var(--led)!important;color:#06120f}
+.ch.placeholder{opacity:.25}
+.ch.over{outline:3px solid var(--led);outline-offset:2px}
 .reorderbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:var(--key-on);color:#fff;font-size:13px}
 .reorderbar[hidden]{display:none}
 .ch.moving{border-style:dashed;border-color:var(--led);cursor:grab}
@@ -228,7 +240,7 @@ h1{font-size:22px!important}
     </div>
     <div class="panel">
       <div class="led dim" id="led">CH ---</div>
-      <div class="bug" id="bug"><span class="dot"></span><span id="bugText">مطفي</span></div>
+      <div class="bug" id="bug"><span class="dot"></span><span id="bugText">مطفي</span><span id="bugSleep"></span></div>
       <div class="nowname" id="nowname">—</div>
       <div class="clock" id="clock">--:--</div>
       <button class="fav" id="favBtn" aria-label="أضف للمفضلة">☆</button>
@@ -238,8 +250,8 @@ h1{font-size:22px!important}
       <button class="rk" id="mute" aria-label="كتم الصوت"><span>🔊</span><small>كتم</small></button>
       <button class="rk" id="voldn" aria-label="خفّض الصوت"><span>−</span><small>صوت</small></button>
       <button class="rk" id="volup" aria-label="علّي الصوت"><span>+</span><small>صوت</small></button>
-      <button class="rk" id="prev" aria-label="القناة السابقة"><span>▲</span><small>قناة</small></button>
-      <button class="rk" id="next" aria-label="القناة التالية"><span>▼</span><small>قناة</small></button>
+      <button class="rk" id="prev" hidden aria-label="القناة السابقة"><span>▲</span><small>قناة</small></button>
+      <button class="rk" id="next" hidden aria-label="القناة التالية"><span>▼</span><small>قناة</small></button>
       <button class="rk" id="fs" aria-label="ملء الشاشة"><span>⛶</span><small>تكبير</small></button>
       <button class="rk" id="sleepDn" aria-label="نقّص مؤقت النوم"><span>−</span><small>🌙 نوم</small></button>
       <button class="rk sleepinfo" id="sleepBtn" aria-label="مؤقت النوم"><span>🌙</span><small>مؤقت</small></button>
@@ -249,6 +261,7 @@ h1{font-size:22px!important}
     </div>
   </section>
 
+  <input class="search topsearch" id="q" type="search" placeholder="🔎 دوّر على قناة بكل القوائم…" autocomplete="off">
   <div class="tabs" id="tabs" role="tablist" aria-label="القوائم"></div>
   <div class="reorderbar" id="reorderBar" hidden>
     <div class="romodes"><button class="tab" id="roCh">القنوات</button><button class="tab" id="roTabs">القوائم</button></div>
@@ -256,7 +269,7 @@ h1{font-size:22px!important}
     <button class="sbtn green" id="roDone">✔ خلصت</button>
   </div>
   <div id="list"><div class="grid" id="grid"></div></div>
-  <input id="q" hidden><div id="chips" hidden></div><span id="status" hidden></span><button id="refresh" hidden></button>
+  <div id="chips" hidden></div><span id="status" hidden></span><button id="refresh" hidden></button>
 </div>
 
 <div class="chmenu" id="chMenu" hidden role="dialog" aria-label="خيارات القناة">
@@ -499,6 +512,7 @@ function itemsOf(id){
 function allItems(){const m=new Map();Object.values(LIST).forEach(a=>a.forEach(c=>{const k=c.name.toLowerCase();if(!m.has(k))m.set(k,c)}));return m}
 function catLabel(c){return CAT_AR[c]||c}
 function filtered(){
+  if(query){const q=query.toLowerCase();return [...allItems().values()].filter(c=>c.name.toLowerCase().includes(q))}
   let a=itemsOf(tab);
   if(cat!=="all")a=a.filter(c=>c.cats.includes(cat));
   if(query){const q=query.toLowerCase();a=a.filter(c=>c.name.toLowerCase().includes(q))}
@@ -525,6 +539,38 @@ function render(msg){
 }
 function initials(n){return n.replace(/[^\p{L}\p{N} ]/gu,"").split(" ").filter(Boolean).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"TV"}
 let reorder=false,roMode="ch",lifted=null;
+/* ✋ سحب وإفلات بالإصبع */
+let dragState=null,justDragged=false;
+function attachDrag(b,key,onDrop){
+  b.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse"&&e.button!==0)return;
+    dragState={b,key,onDrop,x:e.clientX,y:e.clientY,id:e.pointerId,started:false,ghost:null,over:null,dy:0};
+  });
+}
+function dragMove(e){
+  const d=dragState;if(!d||e.pointerId!==d.id)return;
+  if(!d.started){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;
+    d.started=true;const r=d.b.getBoundingClientRect();d.ox=e.clientX-r.left;d.oy=e.clientY-r.top;
+    const g=d.b.cloneNode(true);g.classList.add("ghost");g.style.width=r.width+"px";g.style.height=r.height+"px";document.body.appendChild(g);d.ghost=g;
+    d.b.classList.add("placeholder");$("grid").classList.add("dragging");lifted=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}
+  e.preventDefault();
+  d.ghost.style.left=(e.clientX-d.ox)+"px";d.ghost.style.top=(e.clientY-d.oy)+"px";
+  const el=document.elementFromPoint(e.clientX,e.clientY);const t=el&&el.closest&&el.closest("#grid .ch");
+  if(d.over&&d.over!==t)d.over.classList.remove("over");
+  if(t&&t!==d.b){t.classList.add("over");d.over=t}else d.over=null;
+  // تمرير تلقائي قرب أطراف الشاشة
+  const sc=$("list"),H=window.innerHeight;d.dy=e.clientY<110?-14:e.clientY>H-90?14:0;
+  if(d.dy&&!d.raf){const step=()=>{if(!dragState||!dragState.dy){if(dragState)dragState.raf=null;return}(sc.scrollHeight>sc.clientHeight?sc:document.scrollingElement).scrollBy(0,dragState.dy);dragState.raf=requestAnimationFrame(step)};d.raf=requestAnimationFrame(step)}
+}
+function dragEnd(e){
+  const d=dragState;if(!d||e.pointerId!==d.id)return;dragState=null;
+  if(!d.started)return;
+  justDragged=true;setTimeout(()=>justDragged=false,60);
+  if(d.ghost)d.ghost.remove();d.b.classList.remove("placeholder");$("grid").classList.remove("dragging");
+  if(d.over){d.over.classList.remove("over");const to=d.over._k;if(to)d.onDrop(d.key,to)}
+}
+document.addEventListener("pointermove",dragMove,{passive:false});
+document.addEventListener("pointerup",dragEnd);document.addEventListener("pointercancel",dragEnd);
 function focusCh(k){setTimeout(()=>{const e=[...$("grid").querySelectorAll(".ch")].find(x=>(x._k||"")===k);if(e){e.focus();e.scrollIntoView({block:"nearest"})}},20)}
 function placeCh(tid,fromK,toK){ // بيحط القناة المرفوعة محل القناة اللي كبست عليها
   const names=(LIST[tid]||[]).map(x=>x.name.toLowerCase());const i=names.indexOf(fromK);let j=names.indexOf(toK);if(i<0||j<0)return;
@@ -537,7 +583,8 @@ function drawTabsOrder(g){
     b.innerHTML='<span class="logo">📂</span><span class="t"><b></b><i></i></span><span class="mvtag"></span>';
     b.querySelector("b").textContent=T.t;b.querySelector("i").textContent=(LIST[T.id]||[]).length+" قناة";
     b.querySelector(".mvtag").textContent=lifted===k?"✋":lifted?"⬇":"";
-    b.onclick=()=>{if(!lifted){lifted=k;drawGrid();focusCh(k);return}if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
+    attachDrag(b,k,(from,to)=>{placeTab(from.slice(4),to.slice(4));drawGrid();focusCh(from);flash("✔ انحطت القائمة بمكانها")});
+    b.onclick=()=>{if(justDragged)return;if(!lifted){lifted=k;drawGrid();focusCh(k);return}if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
       const from=lifted;lifted=null;placeTab(from.slice(4),T.id);drawGrid();focusCh(from);flash("✔ انحطت القائمة بمكانها")};
     g.appendChild(b)});
 }
@@ -545,7 +592,7 @@ function drawGrid(){
   const g=$("grid");g.innerHTML="";
   const rb=$("reorderBar");if(rb)rb.hidden=!reorder;
   if(reorder){$("roCh").setAttribute("aria-selected",roMode==="ch"?"true":"false");$("roTabs").setAttribute("aria-selected",roMode==="tabs"?"true":"false");
-    $("roHint").textContent=lifted?"⬇ هلق اكبس على المكان اللي بدك تحطها فيه (أو عليها لتلغي)":(roMode==="ch"?"✋ «"+tabTitle(tab)+"»: اكبس على قناة لتشيلها، وبعدين على مكانها الجديد":"✋ اكبس على قائمة لتشيلها، وبعدين على مكانها الجديد");
+    $("roHint").textContent=lifted?"⬇ هلق اكبس على المكان اللي بدك تحطها فيه (أو عليها لتلغي)":(roMode==="ch"?"✋ «"+tabTitle(tab)+"»: اسحب القناة بإصبعك لمكانها (أو اكبسها وبعدين اكبس مكانها)":"✋ اسحب القائمة بإصبعك لمكانها (أو اكبسها وبعدين اكبس مكانها)");
     if(roMode==="tabs"){drawTabsOrder(g);return}}
   const a=filtered();
   if(!a.length){g.innerHTML=`<div class="empty">${tab==="fav"?"ما في قنوات مفضلة لسا — شغّل قناة واضغط ☆ لتضيفها":"ما في قنوات هون"}</div>`;return}
@@ -563,7 +610,9 @@ function drawGrid(){
       b.classList.add("moving");if(lifted===k)b.classList.add("lifted");else if(lifted)b.classList.add("drop");
       const tag=document.createElement("span");tag.className="mvtag";tag.textContent=lifted===k?"✋":lifted?"⬇":"";
       b.append(lg,t,tag);
+      attachDrag(b,k,(from,to)=>{placeCh(tab,from,to);drawGrid();focusCh(from);flash("✔ انحطت بمكانها")});
       b.onclick=()=>{
+        if(justDragged)return;
         if(!lifted){lifted=k;drawGrid();focusCh(k);return}
         if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
         const from=lifted;lifted=null;placeCh(tab,from,k);drawGrid();focusCh(from);flash("✔ انحطت بمكانها")};
@@ -1005,7 +1054,7 @@ let sleepEnd=0,sleepTick=null;
 function sleepMsg(t){const e=$("sleepToast");e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,2600)}
 function hhmm(ms){const d=new Date(ms);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 function sleepLeft(){return sleepEnd?Math.max(0,Math.ceil((sleepEnd-Date.now())/60000)):0}
-function drawSleep(){const b=$("sleepBtn");if(!sleepEnd){b.innerHTML="<span>🌙</span><small>مؤقت</small>";b.classList.remove("on");return}
+function drawSleep(){const bg=$("bug");bg.classList.toggle("sleep",!!sleepEnd);$("bugSleep").textContent=sleepEnd?" · 🌙 "+sleepLeft()+" د":"";const b=$("sleepBtn");if(!sleepEnd){b.innerHTML="<span>🌙</span><small>مؤقت</small>";b.classList.remove("on");return}
   b.innerHTML="<span>🌙 "+sleepLeft()+"</span><small>دقيقة</small>";b.classList.add("on")}
 function setSleep(min,silent){
   sleepEnd=min?Date.now()+min*60000:0;
