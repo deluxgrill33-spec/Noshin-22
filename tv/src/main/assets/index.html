@@ -129,6 +129,7 @@ header{flex:none}h1{font-size:20px}
 body{padding-left:6px!important;padding-right:6px!important}
 .tv{padding:5px!important}
 .screen{border-radius:6px;overflow:hidden}
+.topsearch[hidden]{display:none!important}
 .topsearch{flex:none;width:100%;padding:10px 14px;border-radius:12px;font-size:15px}
 .bug.sleep .dot{background:#2ecc71!important;box-shadow:0 0 10px #2ecc71!important}
 .bug.sleep{border-color:#2ecc7188}
@@ -150,6 +151,7 @@ body{padding-left:6px!important;padding-right:6px!important}
 .reorderbar{flex-wrap:wrap}
 .reorderbar #roHint{flex:1 1 100%;order:3}
 .romodes{display:flex;gap:6px}
+.rotitle{font-size:14px}
 .romodes .tab{padding:4px 12px;font-size:13px;color:#fff;border-color:#ffffff55}
 .romodes .tab[aria-selected="true"]{background:#fff;color:var(--key-on)}
 .rk.on{background:var(--key-on);color:#fff}
@@ -256,15 +258,15 @@ h1{font-size:22px!important}
       <button class="rk" id="sleepDn" hidden aria-label="نقّص مؤقت النوم"><span>−</span><small>🌙 نوم</small></button>
       <button class="rk sleepinfo" id="sleepBtn" aria-label="مؤقت النوم"><span>🌙</span><small>مؤقت</small></button>
       <button class="rk" id="sleepUp" hidden aria-label="زيد مؤقت النوم"><span>+</span><small>🌙 نوم</small></button>
-      <button class="rk" id="moveBtn" aria-label="تحريك وترتيب"><span>✋</span><small>تحريك</small></button>
+      <button class="rk" id="moveBtn" aria-label="تعديل القنوات"><span>✏️</span><small>تعديل</small></button>
       <button class="rk" id="gear" aria-label="الإعدادات"><span>⚙️</span><small>ضبط</small></button>
     </div>
   </section>
 
-  <input class="search topsearch" id="q" type="search" placeholder="🔎 دوّر على قناة بكل القوائم…" autocomplete="off">
+  <input class="search topsearch" id="q" hidden type="search" placeholder="🔎 دوّر على قناة بكل القوائم…" autocomplete="off">
   <div class="tabs" id="tabs" role="tablist" aria-label="القوائم"></div>
   <div class="reorderbar" id="reorderBar" hidden>
-    <div class="romodes"><button class="tab" id="roCh">القنوات</button><button class="tab" id="roTabs">القوائم</button></div>
+    <b class="rotitle">✏️ تعديل القنوات</b><div class="romodes"><button class="tab" id="roCh">القنوات</button><button class="tab" id="roTabs">القوائم</button></div>
     <span id="roHint">✋ اكبس على قناة لتشيلها، وبعدين اكبس مكان ما بدك تحطها</span>
     <button class="sbtn green" id="roDone">✔ خلصت</button>
   </div>
@@ -618,13 +620,12 @@ function drawGrid(){
         const from=lifted;lifted=null;placeCh(tab,from,k);drawGrid();focusCh(from);flash("✔ انحطت بمكانها")};
       g.appendChild(b);return;
     }
-    const dots=document.createElement("span");dots.className="dots";dots.textContent="⋮";dots.setAttribute("aria-label","خيارات");
-    b.append(lg,t,dots);
+    b.append(lg,t);
     let lp=null,lpFired=false;
     b.addEventListener("pointerdown",()=>{lpFired=false;clearTimeout(lp);lp=setTimeout(()=>{lpFired=true;openChMenu(c)},550)});
     ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(lp)));
     b.addEventListener("contextmenu",e=>{e.preventDefault();clearTimeout(lp);if(!lpFired){lpFired=true;openChMenu(c)}});
-    b.onclick=e=>{if(lpFired){lpFired=false;return}if(e.target.closest(".dots")){openChMenu(c);return}play(c)};
+    b.onclick=e=>{if(lpFired){lpFired=false;return}play(c)};
     g.appendChild(b);
   });
   if(reorder&&lifted){const z=document.createElement("button");z.className="more dropend";z.style.gridColumn="1/-1";z.textContent="⬇ حطها بآخر القائمة";
@@ -1039,6 +1040,8 @@ function renderSet(){
   f.append(nb,m);B.appendChild(f);
   const rs=btn(arm==="reset"?"⚠️ متأكد؟ اضغط كمان مرة":"↺ رجّع قنوات هالقسم متل الأصل",()=>{if(!armed("reset"))return;delete usr.rm[setTab];delete usr.add[setTab];saveUsr();buildLists();render();renderSet()},"sbtn ghost");
   rs.dataset.f="reset";B.appendChild(rs);
+  // 📥 قسم m3u أول شي فوق
+  {const hs=[...B.querySelectorAll("h3")].find(x=>x.textContent.indexOf("m3u")>=0);if(hs&&hs.nextElementSibling){const box=hs.nextElementSibling;B.insertBefore(box,B.firstChild);B.insertBefore(hs,B.firstChild)}}
   if(focusTxt){const e=$("set").querySelector('[data-f="'+focusTxt+'"]');if(e&&!e.disabled)e.focus();}
 }
 let arm=null,armT=null;
