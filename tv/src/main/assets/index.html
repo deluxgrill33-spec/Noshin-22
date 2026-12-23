@@ -125,6 +125,15 @@ header{flex:none}h1{font-size:20px}
 .srow .ss{flex:none;width:22px;text-align:center}
 .srow .sn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .note.warn{color:var(--star)}
+.flip{position:absolute;inset:0;z-index:7;overflow:hidden;pointer-events:none;background:#000}
+.flip[hidden]{display:none}
+.fliptrack{position:absolute;left:0;right:0;top:0;display:flex;flex-direction:column;will-change:transform}
+.flipold,.flipnew{flex:none;width:100%;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.flipold canvas{width:100%;height:100%;display:block;object-fit:contain}
+.flipbar{flex:none;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;background:linear-gradient(#1b2a30,#0e1a1e);border-top:2px solid var(--led);border-bottom:2px solid var(--led);color:#fff;font-size:14px}
+.flipbar .logo{width:24px!important;height:24px!important;font-size:10px}
+.flipbar #flipNo{margin-inline-start:auto;color:var(--led);font-variant-numeric:tabular-nums;direction:ltr}
+.flipnew .logo.big{width:64px!important;height:64px!important;font-size:22px;opacity:.9}
 .rk[hidden]{display:none!important}
 body{padding-left:6px!important;padding-right:6px!important}
 .tv{padding:5px!important}
@@ -216,6 +225,11 @@ h1{font-size:22px!important}
   <section class="tv" aria-label="التلفزيون">
     <div class="screen" id="screen">
       <video id="v" playsinline></video>
+      <div class="flip" id="flip" hidden><div class="fliptrack" id="flipTrack">
+        <div class="flipold"><canvas id="flipOld"></canvas></div>
+        <div class="flipbar"><span class="logo" id="flipLogo"></span><b id="flipName"></b><span id="flipNo"></span></div>
+        <div class="flipnew"><span class="logo big" id="flipLogo2"></span></div>
+      </div></div>
       <canvas id="noise" width="160" height="90" hidden></canvas>
       <svg id="testcard" hidden viewBox="0 0 160 90" preserveAspectRatio="none" aria-hidden="true">
         <rect width="160" height="90" fill="#7a7a7a"/>
@@ -687,7 +701,25 @@ function setPower(on){
   if(!on){stopStream();state("off","التلفزيون مطفي","اضغط زر التشغيل أو اختار قناة");$("nowname").textContent="—";$("led").textContent="CH ---";drawGrid()}
 }
 function syncFav(){const on=curKey&&favs.includes(curKey);$("favBtn").textContent=on?"★":"☆";$("favBtn").classList.toggle("on",!!on)}
+/* 📺 قلب القنوات: القديمة بتطلع لفوق والجديدة بتطلع من تحت */
+function logoInto(el,c){el.innerHTML="";el.className=el.className.replace(/\bimg\b/,"").trim();if(c.logo){el.classList.add("img");const im=new Image();im.referrerPolicy="no-referrer";im.src=c.logo;im.onerror=()=>{im.remove();el.textContent=initials(c.name)};el.appendChild(im)}else el.textContent=initials(c.name)}
+function flipTo(c){
+  try{
+    const sc=document.querySelector(".screen"),H=sc.clientHeight,W=sc.clientWidth;if(!H)return;
+    const cv=$("flipOld");cv.width=W;cv.height=H;const ctx=cv.getContext("2d");ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+    if(v.videoWidth&&!v.paused){const r=Math.min(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*r,hh=v.videoHeight*r;try{ctx.drawImage(v,(W-w)/2,(H-hh)/2,w,hh)}catch(e){}}
+    document.querySelectorAll(".flipold,.flipnew").forEach(e=>e.style.height=H+"px");
+    logoInto($("flipLogo"),c);logoInto($("flipLogo2"),c);
+    $("flipName").textContent=c.name;
+    const a=filtered(),i=a.findIndex(x=>x.name===c.name);$("flipNo").textContent=i>=0?String(i+1).padStart(2,"0"):"";
+    const tr=$("flipTrack"),f=$("flip");f.hidden=false;
+    tr.style.transition="none";tr.style.transform="translateY(0)";void tr.offsetHeight;
+    tr.style.transition="transform .55s cubic-bezier(.65,0,.25,1)";tr.style.transform="translateY(-"+(H+34)+"px)";
+    clearTimeout(f._t);f._t=setTimeout(()=>{f.hidden=true;tr.style.transition="none";tr.style.transform="translateY(0)"},650);
+  }catch(e){}
+}
 function play(c,urlIdx=0){
+  if(urlIdx===0&&isOn&&curKey&&curKey!==c.name.toLowerCase())flipTo(c);
   if(urlIdx===0&&!isOfficial(c)){curKey=c.name.toLowerCase();if(!isOn)setPower(true);stopStream();$("nowname").textContent=c.name;
     state("fail","🚫 هالقناة مصدرها مو رسمي","ما بشغّلها لأنها ممكن تكون مخالفة");return}
   curKey=c.name.toLowerCase();curUrl=urlIdx;
