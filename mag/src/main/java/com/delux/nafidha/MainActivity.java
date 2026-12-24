@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -39,7 +40,8 @@ public class MainActivity extends Activity {
 
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
     private static final Set<String> HOSTS = new HashSet<>(Arrays.asList(
-            "www.aljazeera.net", "www.france24.com", "arabgt.com", "www.arabgt.com", "news.google.com"));
+            "www.aljazeera.net", "news.google.com", "aitnews.com", "www.aitnews.com",
+            "earthquake.usgs.gov", "ar.wikipedia.org", "upload.wikimedia.org", "thumb.wikimedia.org"));
     private static final int MAX = 4 * 1024 * 1024;
     private final ExecutorService pool = Executors.newFixedThreadPool(5);
     private WebView web;
@@ -104,14 +106,25 @@ public class MainActivity extends Activity {
         public void get(final int id, final String url) {
             pool.execute(() -> {
                 String text = null;
-                try { text = read(url); } catch (Exception e) { Log.i("nafidha", "feed failed " + Uri.parse(url).getHost() + " " + e); }
+                try { text = new String(read(url), "UTF-8"); } catch (Exception e) { Log.i("nafidha", "feed failed " + Uri.parse(url).getHost() + " " + e); }
                 final String js = "self.__net&&__net(" + id + "," + (text == null ? "null" : JSONObject.quote(text)) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            });
+        }
+
+        /** A photo of an article, as a data address the page can draw. */
+        @JavascriptInterface
+        public void img(final int id, final String url) {
+            pool.execute(() -> {
+                String data = null;
+                try { data = "data:image/jpeg;base64," + Base64.encodeToString(read(url), Base64.NO_WRAP); } catch (Exception e) { Log.i("nafidha", "photo failed " + e); }
+                final String js = "self.__net&&__net(" + id + "," + (data == null ? "null" : JSONObject.quote(data)) + ")";
                 runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
             });
         }
     }
 
-    private static String read(String address) throws Exception {
+    private static byte[] read(String address) throws Exception {
         boolean again = false;
         for (int hop = 0; hop < 5; hop++) {
             URL u = new URL(address);
@@ -121,7 +134,7 @@ public class MainActivity extends Activity {
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(9000);
                 c.setReadTimeout(12000);
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Nafidha/1.0 personal feed reader");
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Nafidha/2.0 (personal magazine; github.com/deluxgrill33-spec/Noshin-22)");
                 if (!again) c.setRequestProperty("Accept", "application/rss+xml, application/xml, text/xml, */*");
                 int code = c.getResponseCode();
                 if (code >= 300 && code < 400) { address = new URL(u, c.getHeaderField("Location")).toString(); continue; }
@@ -133,7 +146,7 @@ public class MainActivity extends Activity {
                     int n;
                     while ((n = in.read(b)) > 0) { out.write(b, 0, n); if (out.size() > MAX) throw new Exception("too big"); }
                 }
-                return out.toString("UTF-8");
+                return out.toByteArray();
             } finally { c.disconnect(); }
         }
         throw new Exception("redirects");
