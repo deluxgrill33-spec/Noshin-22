@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "DeluxApps"
-include ':radio', ':tv', ':temp', ':hours', ':clips', ':mag'
+include ':radio', ':tv', ':temp', ':hours', ':clips', ':mag', ':deutsch'
