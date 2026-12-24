@@ -24,7 +24,7 @@ jobs:
           cp tv/build/outputs/apk/debug/tv-debug.apk out/tv.apk
           cp temp/build/outputs/apk/debug/temp-debug.apk out/barradat.apk
           cp hours/build/outputs/apk/debug/hours-debug.apk out/saat.apk
-          cp clips/build/outputs/apk/debug/clips-debug.apk out/kabsati.apk
+          cp clips/build/outputs/apk/debug/clips-debug.apk out/videohati.apk
           cp mag/build/outputs/apk/debug/mag-debug.apk out/nafidha.apk
           cp deutsch/build/outputs/apk/debug/deutsch-debug.apk out/daftar.apk
           ls -la out
@@ -39,7 +39,7 @@ jobs:
             out/tv.apk
             out/barradat.apk
             out/saat.apk
-            out/kabsati.apk
+            out/videohati.apk
             out/nafidha.apk
             out/daftar.apk
       - name: Save APKs to apks branch
@@ -53,6 +53,6 @@ jobs:
           rm -rf radio tv temp hours clips mag deutsch gradle keys out .github build.gradle settings.gradle gradle.properties gradlew gradlew.bat .gitignore
           cp /tmp/a/*.apk .
           echo "build ${{ github.run_number }}" > BUILD.txt
-          git add radio.apk tv.apk barradat.apk saat.apk kabsati.apk nafidha.apk daftar.apk BUILD.txt
+          git add radio.apk tv.apk barradat.apk saat.apk videohati.apk nafidha.apk daftar.apk BUILD.txt
           git commit -m "APKs build ${{ github.run_number }}"
           git push -f origin HEAD:apks

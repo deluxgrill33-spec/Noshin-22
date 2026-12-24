@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -18,7 +19,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
@@ -32,6 +36,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** The app is the page in assets/index.html. This class adds what a page cannot do alone:
  *  receive "Share" from YouTube, read the clipboard, and look up a video's title. */
@@ -44,6 +52,12 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
+    // the YouTube search, shown over the page
+    private LinearLayout finder;
+    private WebView finderWeb;
+    private Button addButton;
+    private final Set<String> added = new HashSet<>();
+    private static final Pattern VIDEO = Pattern.compile("youtube\\.com/(?:watch\\?(?:[^#]*&)?v=|shorts/|live/)([\\w-]{11})(?![\\w-])");
     private boolean pageReady = false;
     private JSONObject pending; // a shared link that arrived before the page was ready
 
@@ -100,6 +114,7 @@ public class MainActivity extends Activity {
                 fullCallback = cb;
                 root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
                 web.setVisibility(View.GONE);
+                if (finder != null) finder.setVisibility(View.GONE);
                 hideBars(true);
             }
             @Override
@@ -108,6 +123,7 @@ public class MainActivity extends Activity {
                 root.removeView(fullView);
                 fullView = null;
                 web.setVisibility(View.VISIBLE);
+                if (finder != null) finder.setVisibility(View.VISIBLE);
                 hideBars(false);
                 if (fullCallback != null) fullCallback.onCustomViewHidden();
                 fullCallback = null;
@@ -140,6 +156,9 @@ public class MainActivity extends Activity {
                     break;
                 case "title":
                     lookUp(m.optString("id"));
+                    break;
+                case "search":
+                    openFinder(m.optString("q"));
                     break;
                 case "awake": // the screen stays on only while a clip is open
                     if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -197,6 +216,110 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private static String videoOf(String url) {
+        Matcher m = VIDEO.matcher(url == null ? "" : url);
+        return m.find() ? m.group(1) : null;
+    }
+
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+
+    private Button barButton(String text, int back, int ink) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(17);
+        b.setTextColor(ink);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(back);
+        g.setCornerRadius(dp(24));
+        b.setBackground(g);
+        b.setPadding(dp(18), 0, dp(18), 0);
+        return b;
+    }
+
+    /** YouTube's own site with a bar on top: back, and add the video that is open. */
+    private void openFinder(String q) {
+        closeFinder();
+        finder = new LinearLayout(this);
+        finder.setOrientation(LinearLayout.VERTICAL);
+        finder.setBackgroundColor(Color.rgb(18, 20, 23));
+        finder.setClickable(true);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(8), dp(6), dp(8), dp(6));
+        Button back = barButton("رجوع", Color.rgb(35, 39, 46), Color.WHITE);
+        back.setOnClickListener(v -> closeFinder());
+        addButton = barButton("", Color.rgb(62, 230, 196), Color.rgb(6, 18, 15));
+        addButton.setOnClickListener(v -> addFound());
+        bar.addView(back, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
+        LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, dp(48), 1);
+        wide.setMarginStart(dp(8));
+        bar.addView(addButton, wide);
+        finder.addView(bar);
+
+        finderWeb = new WebView(this);
+        WebSettings s = finderWeb.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        finderWeb.setWebChromeClient(chrome);
+        finderWeb.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (!r.isForMainFrame()) return false;
+                Uri u = r.getUrl();
+                String h = u.getHost() == null ? "" : u.getHost();
+                if (!"https".equals(u.getScheme())) return true; // links that would jump to the YouTube app
+                if (h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be")
+                        || h.equals("consent.google.com") || h.equals("accounts.google.com")) return false;
+                openOutside(u);
+                return true;
+            }
+            @Override
+            public void doUpdateVisitedHistory(WebView v, String url, boolean reload) { showAdd(); }
+            @Override
+            public void onPageFinished(WebView v, String url) { showAdd(); }
+        });
+        finder.addView(finderWeb, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(finder, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        showAdd();
+        finderWeb.loadUrl("https://m.youtube.com/results?search_query=" + Uri.encode(q));
+        finderWeb.requestFocus();
+    }
+
+    private void showAdd() {
+        if (finderWeb == null) return;
+        String id = videoOf(finderWeb.getUrl());
+        boolean done = id != null && added.contains(id);
+        addButton.setEnabled(id != null && !done);
+        addButton.setAlpha(id != null && !done ? 1f : .6f);
+        addButton.setText(id == null ? "افتح الفيديو أول" : done ? "انضاف ✔" : "＋ إضافة لفيديوهاتي");
+    }
+
+    private void addFound() {
+        if (finderWeb == null) return;
+        String id = videoOf(finderWeb.getUrl());
+        if (id == null) return;
+        try {
+            send(new JSONObject().put("type", "found").put("text", "https://youtu.be/" + id));
+            added.add(id);
+            Toast.makeText(this, "انضاف لفيديوهاتي", Toast.LENGTH_SHORT).show();
+        } catch (Exception ignored) { }
+        showAdd();
+    }
+
+    private void closeFinder() {
+        if (finder == null) return;
+        root.removeView(finder);
+        finderWeb.stopLoading();
+        finderWeb.destroy();
+        finderWeb = null;
+        finder = null;
+        added.clear();
+    }
+
     private void takeShare(Intent i) {
         if (i == null || !Intent.ACTION_SEND.equals(i.getAction())) return;
         if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return; // do not add it again
@@ -213,6 +336,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         setIntent(i);
+        if (Intent.ACTION_SEND.equals(i.getAction())) closeFinder();
         takeShare(i);
     }
 
@@ -232,6 +356,10 @@ public class MainActivity extends Activity {
     protected void onPause() {
         // YouTube does not allow its player to go on in the background
         if (web != null) { web.evaluateJavascript("window.pauseNow&&pauseNow()", null); web.onPause(); }
+        if (finderWeb != null) {
+            finderWeb.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
+            finderWeb.onPause();
+        }
         super.onPause();
     }
 
@@ -239,12 +367,14 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
+        if (finderWeb != null) finderWeb.onResume();
     }
 
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
         if (fullView != null) { chrome.onHideCustomView(); return; }
+        if (finder != null) { if (finderWeb.canGoBack()) finderWeb.goBack(); else closeFinder(); return; }
         web.evaluateJavascript("(window.goBack&&goBack())?'1':'0'", r -> {
             if (r != null && r.contains("1")) return;
             moveTaskToBack(true);
@@ -253,6 +383,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        closeFinder();
         if (web != null) { root.removeView(web); web.destroy(); web = null; }
         super.onDestroy();
     }
