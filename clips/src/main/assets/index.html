@@ -244,8 +244,11 @@ function flip(a,b){const f=$('flip'),t=$('track'),H=$('screen').clientHeight;if(
   t.style.transition='none';t.style.transform='none';void t.offsetHeight;t.style.transition='transform .55s cubic-bezier(.65,0,.25,1)';t.style.transform=`translateY(-${H+34}px)`;
   clearTimeout(f.t);f.t=setTimeout(()=>f.hidden=true,700)}
 function over(t,b,f){$('ov').hidden=!t;$('ovT').textContent=t||'';$('ovB').hidden=!b;$('ovB').textContent=b||'';$('ovB').onclick=f||null}
-const outside=id=>{if(app({do:'open',id}))return;const u='https://www.youtube.com/watch?v='+id;
-  if(/Android/.test(navigator.userAgent)){location.href='intent://'+u.slice(8)+'#Intent;scheme=https;package=com.google.android.youtube;S.browser_fallback_url='+encodeURIComponent(u)+';end';return}
+/* where a video plays: here, or in another app that the person has: Brave (a browser) or YouTube */
+if(!D.open)D.open=D.inApp?'brave':'here';
+const NAMES={here:'جوّا فيديوهاتي',brave:'متصفح Brave',yt:'تطبيق يوتيوب'},other=()=>D.open==='yt'?'yt':'brave',openTxt=()=>D.open==='yt'?'افتحها بيوتيوب':'افتحها بـ Brave';
+const outside=id=>{const to=other();if(app({do:'open',id,to}))return;const u=(to==='yt'?'https://www.youtube.com':'https://m.youtube.com')+'/watch?v='+id;
+  if(/Android/.test(navigator.userAgent)){location.href='intent://'+u.slice(8)+'#Intent;scheme=https;package='+(to==='yt'?'com.google.android.youtube':'com.brave.browser')+';S.browser_fallback_url='+encodeURIComponent(u)+';end';return}
   if(!window.open(u,'_blank'))location.href=u};
 /* times: how often one clip plays (0 = without end); auto: go on to the next clip of the same section */
 if(D.times===undefined)D.times=D.rep?0:1;
@@ -261,11 +264,11 @@ async function play(id,keep){
   const c=find(id);if(!c)return;
   clearTimeout(skipT);count=1;if(!keep){qcat=D.cat;fails=0}
   if(isSpot(id)){stop();return openSpot(id)}
-  if(D.inApp){stop();return outside(id)}
+  if(D.open!=='here'){stop();D.lastId=id;save();$('now').textContent=c.name;return outside(id)}
   if(window.App)app({do:'awake',on:true});
   const was=cur&&cur!==id&&find(cur);if(!cur)crt('on');else if(was)flip(was,c);
   cur=D.lastId=id;save();$('now').textContent=c.name;draw();state('load');
-  if(c.ext){pauseNow();state('fail');over('صاحب هالفيديو ما بيسمح يشتغل برّا يوتيوب.','افتحها بيوتيوب',()=>outside(id));return outside(id)}
+  if(c.ext){pauseNow();state('fail');over('صاحب هالفيديو ما بيسمح يشتغل برّا يوتيوب.',openTxt(),()=>outside(id));return outside(id)}
   over('عم تفتح…');
   try{await api()}catch(e){if(cur===id){state('fail');over('ما في إنترنت.','جرّب مرة تانية',()=>play(id))}return}
   if(cur!==id)return;
@@ -278,9 +281,9 @@ async function play(id,keep){
         if(e.data===1&&cur){over();state('live')}
         if(e.data===0&&cur)ended()},
       onError(e){const k=cur,c=find(k);if(!c)return;state('fail');const next=D.auto&&queue().length>1;
-        if(e.data===101||e.data===150){c.ext=true;save();over('صاحب هالفيديو ما بيسمح يشتغل برّا يوتيوب.','افتحها بيوتيوب',()=>outside(k))}
+        if(e.data===101||e.data===150){c.ext=true;save();over('صاحب هالفيديو ما بيسمح يشتغل برّا يوتيوب.',openTxt(),()=>outside(k))}
         else if(e.data===100)over('هالفيديو انحذف من يوتيوب أو صار خاص.','خيارات الفيديو',()=>clipSheet(k));
-        else over('ما اشتغل الفيديو هون.','افتحها بيوتيوب',()=>outside(k));
+        else over('ما اشتغل الفيديو هون.',openTxt(),()=>outside(k));
         if(next)skipBad()}}});
 }
 function pauseNow(){try{if(player&&ready)player.pauseVideo()}catch(e){}}
@@ -369,7 +372,7 @@ function clipSheet(id,isNew){
   sheet(`<h2>${isNew?'انحفظت ✔':'خيارات الفيديو'}</h2>
    <label>الاسم<input id="nm" value="${esc(c.name)}" autocomplete="off"></label><p class="err" id="note" role="status"></p>
    <div class="row" id="cs">${D.cats.map((k,i)=>`<button class="tab" aria-selected="${k===c.cat}" data-i="${i}">${esc(k)}</button>`).join('')}</div>
-   ${isNew?'':`<div class="row"><button class="b" id="first">حطها أول وحدة</button><button class="b" id="yt">${isSpot(id)?'افتحها بـ Spotify':'افتحها بيوتيوب'}</button><button class="b red" id="del">احذفها</button></div>`}
+   ${isNew?'':`<div class="row"><button class="b" id="first">حطها أول وحدة</button><button class="b" id="yt">${isSpot(id)?'افتحها بـ Spotify':openTxt()}</button><button class="b red" id="del">احذفها</button></div>`}
    <button class="b main" id="x">تمام</button>`,id);
   $('nm').onfocus=()=>{if(c.wait)$('nm').value=''};
   $('nm').oninput=()=>{const v=$('nm').value.trim();if(!v)return;c.name=v;if(c.wait)c.typed=true;save();if(cur===id)$('now').textContent=v};
@@ -403,14 +406,15 @@ function drawSet(){
    <button class="b" id="sPaste">＋ ضيف فيديو برابط</button>
    <h3>التشغيل</h3>${sw('sAuto','انتقال تلقائي','لما يخلص الفيديو، بيشتغل اللي بعده',D.auto)}
    <button class="srow" id="sRep"><span class="sn">إعادة نفس الفيديو<small>كم مرة بيشتغل قبل ما ينتقل</small></span><b class="val">${repText()}</b></button>
-   ${sw('sWhere','افتح بتطبيق يوتيوب','الفيديوهات بتفتح بتطبيق يوتيوب بدل هون',D.inApp)}
+   <h3>وين يفتح الفيديو؟</h3><div class="row" id="sOpen">${Object.keys(NAMES).map(k=>`<button class="tab" aria-selected="${k===D.open}" data-k="${k}">${NAMES[k]}</button>`).join('')}</div>
+   <p class="note">${D.open==='here'?'هون بيشتغل التلقائي والإعادة ومؤقت النوم.':'التلقائي والإعادة ومؤقت النوم بيشتغلوا بس لما يكون جوّا فيديوهاتي.'}</p>
    <h3>الأقسام</h3>${D.cats.map((c,i)=>`<div class="srow" data-i="${i}"><span class="sn">${esc(c)}<small>${D.clips.filter(x=>x.cat===c).length} فيديو</small></span><button class="mv" data-m="-1" aria-label="${esc(c)} لفوق">▲</button><button class="mv" data-m="1" aria-label="${esc(c)} لتحت">▼</button><button class="mv" data-m="0" aria-label="تعديل ${esc(c)}">✏️</button></div>`).join('')}
    <button class="b" id="sCat">＋ قسم جديد</button>
    <h3>نسخة احتياطية</h3><button class="b" id="sCopy">انسخ كل فيديوهاتي</button><button class="b" id="sBack">رجّع من نسخة منسوخة</button>
    <p class="note">الفيديوهات محفوظة على هالموبايل بس. انسخهم وابعتهم لحالك برسالة كل فترة.</p>`;
   $('gf').onsubmit=e=>{e.preventDefault();yt($('gq').value)};
   $('sPaste').onclick=()=>addSheet();$('sAuto').onclick=$('auto').onclick;$('sRep').onclick=$('rep').onclick;
-  $('sWhere').onclick=()=>{D.inApp=!D.inApp;save();if(D.inApp&&cur)stop();drawSet()};
+  $('sOpen').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;D.open=b.dataset.k;D.inApp=false;save();if(D.open!=='here'&&cur)stop();drawSet()};
   $('sCat').onclick=()=>catSheet(null);$('sCopy').onclick=copyAll;$('sBack').onclick=()=>{if(!app({do:'paste'}))addSheet()};
 }
 $('setB').addEventListener('click',e=>{const m=e.target.closest('.mv');if(!m)return;const i=+m.closest('.srow').dataset.i,s=+m.dataset.m,j=i+s;
@@ -421,7 +425,7 @@ function toast(t,b,f){$('toastT').textContent=t;$('toastB').hidden=!b;$('toastB'
   $('toastB').onclick=()=>{$('toast').hidden=true;f&&f()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,b?7000:3000)}
 
 /* ---- called by the Android side ---- */
-window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m)};
+window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='missing')toast(m.to==='yt'?'تطبيق يوتيوب مو موجود، فتحته بالمتصفح':'متصفح Brave مو موجود، فتحته بمتصفح تاني')};
 window.pauseNow=pauseNow;
 window.goBack=()=>{if(!$('sheet').hidden){close();return true}if(!$('set').hidden){closeSet();return true}if(edit){edit=false;draw();return true}if(cur){stop();return true}return false};
 draw();drawRep();drawSleep();state('off');over('الشاشة مطفية. اختار فيديو أو اكبس تشغيل.');

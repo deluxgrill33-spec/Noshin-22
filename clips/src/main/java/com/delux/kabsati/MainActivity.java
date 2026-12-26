@@ -166,7 +166,7 @@ public class MainActivity extends Activity {
                     break;
                 case "open":
                     String id = m.optString("id");
-                    if (id.matches("[\\w-]{11}")) openOutside(Uri.parse("https://www.youtube.com/watch?v=" + id));
+                    if (id.matches("[\\w-]{11}")) openIn(m.optString("to"), id);
                     break;
             }
         } catch (Exception ignored) { }
@@ -338,6 +338,19 @@ public class MainActivity extends Activity {
         setIntent(i);
         if (Intent.ACTION_SEND.equals(i.getAction())) closeFinder();
         takeShare(i);
+    }
+
+    /** Opens a video in the app chosen in the settings; without that app, in whatever the phone uses for links. */
+    private void openIn(String to, String id) {
+        boolean yt = "yt".equals(to);
+        Uri u = Uri.parse((yt ? "https://www.youtube.com" : "https://m.youtube.com") + "/watch?v=" + id);
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)
+                    .setPackage(yt ? "com.google.android.youtube" : "com.brave.browser"));
+        } catch (Exception e) {
+            openOutside(u);
+            try { send(new JSONObject().put("type", "missing").put("to", to)); } catch (Exception ignored) { }
+        }
     }
 
     private void openOutside(Uri u) {
