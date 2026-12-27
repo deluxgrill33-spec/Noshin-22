@@ -238,8 +238,8 @@ function api(){
 }
 /* the state of the set: off, load, live or fail */
 let live=false;
-const playing=on=>{live=on;if(window.App)app({do:'playing',on})};
-function state(s){if(s!=='live'&&s!=='load'&&live)playing(false);$('bug').className='bug '+s;$('bugT').textContent={off:'مطفي',load:'عم يفتح',live:'شغّال',fail:'ما اشتغل'}[s];
+const playing=on=>{live=on;if(window.App)app({do:'playing',on,name:cur&&find(cur)?find(cur).name:''})};
+function state(s){if(s!=='live'&&s!=='load'&&live)playing(false);if(s==='off'&&window.App)app({do:'gone'});$('bug').className='bug '+s;$('bugT').textContent={off:'مطفي',load:'عم يفتح',live:'شغّال',fail:'ما اشتغل'}[s];
   const on=s!=='off';$('power').classList.toggle('on',on);$('power').lastElementChild.textContent=on?'إطفاء':'تشغيل'}
 function crt(k){const e=$('crt');e.hidden=false;e.className='crt';void e.offsetWidth;e.className='crt '+k;clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,760)}
 /* like the TV: the old picture goes up, the new one comes from below */
@@ -441,7 +441,7 @@ function toast(t,b,f){$('toastT').textContent=t;$('toastB').hidden=!b;$('toastB'
   $('toastB').onclick=()=>{$('toast').hidden=true;f&&f()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,b?7000:3000)}
 
 /* ---- called by the Android side ---- */
-window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='pip')document.body.classList.toggle('pip',m.on);else if(m.type==='toggle')$('pp').onclick();else if(m.type==='nopip'){stop();toast('الشاشة الصغيرة مو مسموحة بإعدادات الموبايل')}else if(m.type==='missing')toast('متصفح Brave مو موجود، فتحته بمتصفح تاني')};
+window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='pip')document.body.classList.toggle('pip',m.on);else if(m.type==='toggle')$('pp').onclick();else if(m.type==='off')stop();else if(m.type==='resume'){if(cur&&player&&ready){over();player.playVideo()}else if(!cur&&find(D.lastId))play(D.lastId)}else if(m.type==='nopip'){stop();toast('الشاشة الصغيرة مو مسموحة بإعدادات الموبايل')}else if(m.type==='missing')toast('متصفح Brave مو موجود، فتحته بمتصفح تاني')};
 window.pauseNow=pauseNow;
 let lastBack=0;
 window.goBack=()=>{if(!$('sheet').hidden){close();return true}if(!$('set').hidden){closeSet();return true}if(edit){edit=false;draw();return true}if(D.cat!==ALL){D.cat=ALL;save();draw();return true}

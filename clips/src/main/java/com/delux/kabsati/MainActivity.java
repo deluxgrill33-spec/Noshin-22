@@ -1,6 +1,10 @@
 package com.delux.kabsati;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
 import android.app.RemoteAction;
@@ -70,10 +74,16 @@ public class MainActivity extends Activity {
     private static final Pattern VIDEO = Pattern.compile("youtube\\.com/(?:watch\\?(?:[^#]*&)?v=|shorts/|live/)([\\w-]{11})(?![\\w-])");
     // the small floating window (picture in picture) with its play / pause button
     private static final String TOGGLE = "com.delux.kabsati.TOGGLE";
+    private static final String OFF = "com.delux.kabsati.OFF";
+    private static final String RESUME = "com.delux.kabsati.RESUME";
+    private static final int NOTE = 7;
     private boolean playing = false;
+    private boolean visible = false;   // full, split screen or small window
+    private boolean askedNotes = false;
+    private String name = "";          // the open video; empty = nothing open, no notification
     private final BroadcastReceiver toggle = new BroadcastReceiver() {
         @Override
-        public void onReceive(Context c, Intent i) { sendType("toggle", null); }
+        public void onReceive(Context c, Intent i) { sendType(OFF.equals(i.getAction()) ? "off" : "toggle", null); }
     };
     private boolean pageReady = false;
     private JSONObject pending; // a shared link that arrived before the page was ready
@@ -157,10 +167,11 @@ public class MainActivity extends Activity {
         }
 
         IntentFilter f = new IntentFilter(TOGGLE);
+        f.addAction(OFF);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(toggle, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(toggle, f);
 
-        if (saved == null) takeShare(getIntent());
+        if (saved == null) { takeShare(getIntent()); takeResume(getIntent()); }
         web.loadUrl(HOME);
     }
 
@@ -171,6 +182,7 @@ public class MainActivity extends Activity {
                 case "ready":
                     pageReady = true;
                     if (pending != null) { send(pending); pending = null; }
+                    if (resumeWaiting) { resumeWaiting = false; sendType("resume", null); }
                     break;
                 case "paste":
                     send(new JSONObject().put("type", "pasted").put("text", clipboard()));
@@ -183,7 +195,16 @@ public class MainActivity extends Activity {
                     break;
                 case "playing":
                     playing = m.optBoolean("on");
+                    if (m.optString("name").length() > 0) name = m.optString("name");
                     updatePip();
+                    updateNote();
+                    if (playing) askForNotes();
+                    break;
+                case "gone":
+                    playing = false;
+                    name = "";
+                    updatePip();
+                    updateNote();
                     break;
                 case "pip":
                     if (!enterPip()) sendType("nopip", null);
@@ -210,6 +231,67 @@ public class MainActivity extends Activity {
             if (on != null) o.put("on", on.booleanValue());
             send(o);
         } catch (Exception ignored) { }
+    }
+
+    private NotificationManager notes() { return (NotificationManager) getSystemService(NOTIFICATION_SERVICE); }
+
+    private void askForNotes() {
+        if (askedNotes || Build.VERSION.SDK_INT < 33) return;
+        askedNotes = true;
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        super.onRequestPermissionsResult(code, p, r);
+        updateNote();
+    }
+
+    private PendingIntent openApp(String action, int code) {
+        return PendingIntent.getActivity(this, code,
+                new Intent(this, MainActivity.class).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private PendingIntent tell(String action, int code) {
+        return PendingIntent.getBroadcast(this, code, new Intent(action).setPackage(getPackageName()),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** The notification: name, play or pause, off. It steers the video that is on the screen; when the app is
+     *  hidden the video is paused, and "play" brings the app back and goes on there. */
+    @SuppressWarnings("deprecation")
+    private void updateNote() {
+        if (name.isEmpty()) { notes().cancel(NOTE); return; }
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel ch = new NotificationChannel("player", "تشغيل الفيديو", NotificationManager.IMPORTANCE_LOW);
+            ch.setShowBadge(false);
+            notes().createNotificationChannel(ch);
+            b = new Notification.Builder(this, "player");
+        } else b = new Notification.Builder(this);
+        Icon icon = Icon.createWithResource(this, playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+        PendingIntent go = visible ? tell(TOGGLE, 1) : openApp(RESUME, 2);
+        b.setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(name)
+                .setContentText(playing ? "فيديوهاتي شغّال" : "موقّف. اكبس تشغيل ليكمّل")
+                .setContentIntent(openApp(Intent.ACTION_MAIN, 3))
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(false)
+                .setOngoing(playing)
+                .addAction(new Notification.Action.Builder(icon, playing ? "⏸ توقيف" : "▶ تشغيل", go).build())
+                .addAction(new Notification.Action.Builder(null, "✕ إطفاء", tell(OFF, 4)).build());
+        try { notes().notify(NOTE, b.build()); } catch (Exception ignored) { }
+    }
+
+    private boolean resumeWaiting = false;
+
+    private void takeResume(Intent i) {
+        if (i == null || !RESUME.equals(i.getAction())) return;
+        if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (pageReady) sendType("resume", null); else resumeWaiting = true;
     }
 
     private boolean canPip() {
@@ -412,6 +494,7 @@ public class MainActivity extends Activity {
         setIntent(i);
         if (Intent.ACTION_SEND.equals(i.getAction())) closeFinder();
         takeShare(i);
+        takeResume(i);
     }
 
     /** Opens a video in the Brave browser; without Brave, in whatever the phone uses for links. */
@@ -446,14 +529,20 @@ public class MainActivity extends Activity {
             finderWeb.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
             finderWeb.onPause();
         }
+        visible = false;
+        playing = false;
+        updatePip();
+        updateNote();
         super.onStop();
     }
 
     @Override
     protected void onStart() {
         super.onStart();
+        visible = true;
         if (web != null) web.onResume();
         if (finderWeb != null) finderWeb.onResume();
+        updateNote();
     }
 
     @SuppressWarnings("deprecation")
@@ -469,6 +558,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        notes().cancel(NOTE);
         try { unregisterReceiver(toggle); } catch (Exception ignored) { }
         closeFinder();
         if (web != null) { root.removeView(web); web.destroy(); web = null; }
