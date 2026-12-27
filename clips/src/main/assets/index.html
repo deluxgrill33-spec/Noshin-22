@@ -43,6 +43,9 @@ h1{font:700 22px/1.2 var(--display);margin:0;padding:0 6px}h1 span{color:var(--l
 #left{color:#5fe39a;font-variant-numeric:tabular-nums}
 .now{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clock{flex:none;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums;padding-inline-end:4px}
+.seek{display:flex;align-items:center;gap:8px;margin-top:4px;direction:ltr;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.seek button{flex:none;width:46px;height:44px;border-radius:12px;border:1px solid var(--edge);background:var(--key);color:var(--ink);font-size:17px;padding:0}
+.seek input{flex:1;height:44px;margin:0;accent-color:var(--led);background:none}
 .remote{display:flex;gap:6px;margin-top:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .remote::-webkit-scrollbar,.tabs::-webkit-scrollbar{display:none}
 .rk{flex:0 0 58px;height:50px;border-radius:12px;border:1px solid var(--edge);background:var(--key);font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:0}
@@ -106,11 +109,9 @@ form{display:flex;gap:8px}form input{flex:1}form .b{flex:none!important}
       <div class="flip" id="flip" hidden><div class="track" id="track"><div id="fOld"></div><div class="fbar"><b id="fName"></b><span id="fNo"></span></div><div id="fNew"></div></div></div>
       <div class="crt" id="crt" hidden></div></div>
     <div class="panel"><div class="bug off" id="bug"><i class="dot" id="lamp"></i><span id="bugT">مطفي</span><span id="left"></span></div><span class="now" id="now">—</span><span class="clock" id="clock"></span></div>
+    <div class="seek" id="seek" hidden><button id="pp" aria-label="توقيف">⏸</button><span id="tNow">0:00</span><input id="pos" type="range" min="0" max="1000" value="0" aria-label="تقديم وترجيع"><span id="tAll">0:00</span></div>
     <div class="remote">
       <button class="rk" id="power"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/></svg></span><small>تشغيل</small></button>
-      <button class="rk" id="prev"><span>▲</span><small>السابق</small></button>
-      <button class="rk" id="next"><span>▼</span><small>التالي</small></button>
-      <button class="rk" id="find"><span>🔎</span><small>بحث</small></button>
       <button class="rk" id="gear"><span>⚙️</span><small>ضبط</small></button>
       <button class="rk" id="auto" aria-pressed="false"><span>⏭</span><small>تلقائي</small></button>
       <button class="rk" id="rep"><span>🔁</span><small>إعادة</small></button>
@@ -180,7 +181,7 @@ function draw(){
   const L=shown();
   $('editBar').hidden=!edit;$('editBtn').classList.toggle('on',edit);
   $('list').innerHTML=L.length?L.map(row).join('')
-   :'<div class="empty"><b>ما في فيديوهات هون لسا</b><p>اكبس 🔎 ودوّر على أغنية أو حلقة، وبعدين اكبس «إضافة».</p><p>أو من تطبيق يوتيوب: «مشاركة» واختار «فيديوهاتي».</p></div>';
+   :'<div class="empty"><b>ما في فيديوهات هون لسا</b><p>اكبس «＋ إضافة»، ودوّر على أغنية أو حلقة.</p><p>أو من تطبيق يوتيوب: «مشاركة» واختار «فيديوهاتي».</p></div>';
 }
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(!b)return;
   D.cat=[ALL,...D.cats][+b.dataset.i];save();draw();$('list').scrollTop=0;
@@ -221,7 +222,6 @@ function searchSheet(){
     $('mine').innerHTML=L.length?'<p class="note">موجود عندك:</p>'+L.map(c=>`<button class="b hit" data-id="${c.id}">${esc(c.name)}</button>`).join(''):''};
   $('mine').onclick=e=>{const b=e.target.closest('.hit');if(b){const id=b.dataset.id;close();play(id)}};
 }
-$('find').onclick=searchSheet;
 
 /* ---- player: plays one video and stops ---- */
 let cur=null,qcat=ALL,count=1,fails=0,skipT,player=null,ready=false,apiWait=null;
@@ -244,12 +244,23 @@ function flip(a,b){const f=$('flip'),t=$('track'),H=$('screen').clientHeight;if(
   t.style.transition='none';t.style.transform='none';void t.offsetHeight;t.style.transition='transform .55s cubic-bezier(.65,0,.25,1)';t.style.transform=`translateY(-${H+34}px)`;
   clearTimeout(f.t);f.t=setTimeout(()=>f.hidden=true,700)}
 function over(t,b,f){$('ov').hidden=!t;$('ovT').textContent=t||'';$('ovB').hidden=!b;$('ovB').textContent=b||'';$('ovB').onclick=f||null}
-/* where a video plays: here, or in another app that the person has: Brave (a browser) or YouTube */
-if(!D.open)D.open=D.inApp?'brave':'here';
-const NAMES={here:'جوّا فيديوهاتي',brave:'متصفح Brave',yt:'تطبيق يوتيوب'},other=()=>D.open==='yt'?'yt':'brave',openTxt=()=>D.open==='yt'?'افتحها بيوتيوب':'افتحها بـ Brave';
-const outside=id=>{const to=other();if(app({do:'open',id,to}))return;const u=(to==='yt'?'https://www.youtube.com':'https://m.youtube.com')+'/watch?v='+id;
-  if(/Android/.test(navigator.userAgent)){location.href='intent://'+u.slice(8)+'#Intent;scheme=https;package='+(to==='yt'?'com.google.android.youtube':'com.brave.browser')+';S.browser_fallback_url='+encodeURIComponent(u)+';end';return}
+/* where a video plays: here, or in another app that the person has: Brave (a browser) */
+if(D.open!=='here'&&D.open!=='brave')D.open=D.inApp&&!D.open?'brave':'here';
+const NAMES={here:'جوّا فيديوهاتي',brave:'متصفح Brave'},openTxt=()=>'افتحها بـ Brave';
+const outside=id=>{if(app({do:'open',id,to:'brave'}))return;const u='https://m.youtube.com/watch?v='+id;
+  if(/Android/.test(navigator.userAgent)){location.href='intent://'+u.slice(8)+'#Intent;scheme=https;package=com.brave.browser;S.browser_fallback_url='+encodeURIComponent(u)+';end';return}
   if(!window.open(u,'_blank'))location.href=u};
+/* pause and seek */
+const mmss=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t/60)%60,s=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s};
+let paused=false,sliding=false,len=0;
+function drawPos(){if(!cur||!player||!ready||sliding||!player.getDuration)return;len=player.getDuration()||0;const t=player.getCurrentTime()||0;
+  $('tNow').textContent=mmss(t);$('tAll').textContent=mmss(len);$('pos').value=len?Math.round(t/len*1000):0}
+function setPaused(p){paused=p;$('pp').textContent=p?'▶':'⏸';$('pp').setAttribute('aria-label',p?'تشغيل':'توقيف')}
+$('pp').onclick=()=>{if(!cur||!player||!ready)return;if($('ov').hidden)paused?player.playVideo():player.pauseVideo()};
+$('pos').oninput=()=>{sliding=true;$('tNow').textContent=mmss(len*$('pos').value/1000)};
+$('pos').onchange=()=>{sliding=false;if(cur&&player&&ready&&len)player.seekTo(len*$('pos').value/1000,true)};
+setInterval(drawPos,500);
+
 /* times: how often one clip plays (0 = without end); auto: go on to the next clip of the same section */
 if(D.times===undefined)D.times=D.rep?0:1;
 const queue=()=>D.clips.filter(c=>!isSpot(c.id)&&(c.id===cur||!c.ext&&(qcat===ALL||c.cat===qcat)));
@@ -274,11 +285,12 @@ async function play(id,keep){
   if(cur!==id)return;
   if(player){if(ready){over();player.loadVideoById(id)}return}
   player=new YT.Player('holder',{width:'100%',height:'100%',videoId:id,
-    playerVars:{autoplay:1,playsinline:1,rel:0,hl:'ar',origin:location.origin},
+    playerVars:{autoplay:1,playsinline:1,rel:0,controls:0,fs:0,hl:'ar',origin:location.origin},
     events:{onReady(){ready=true;if(!cur)return;over();
         if(player.getVideoData&&(player.getVideoData()||{}).video_id!==cur)player.loadVideoById(cur);else player.playVideo()},
       onStateChange(e){
-        if(e.data===1&&cur){over();state('live')}
+        if(e.data===1&&cur){over();state('live');setPaused(false);$('seek').hidden=false;drawPos()}
+        if(e.data===2&&cur){setPaused(true);$('bugT').textContent='موقّف'}
         if(e.data===0&&cur)ended()},
       onError(e){const k=cur,c=find(k);if(!c)return;state('fail');const next=D.auto&&queue().length>1;
         if(e.data===101||e.data===150){c.ext=true;save();over('صاحب هالفيديو ما بيسمح يشتغل برّا يوتيوب.',openTxt(),()=>outside(k))}
@@ -287,7 +299,7 @@ async function play(id,keep){
         if(next)skipBad()}}});
 }
 function pauseNow(){try{if(player&&ready)player.pauseVideo()}catch(e){}}
-function stop(){if(cur)crt('off');cur=null;state('off');$('now').textContent='—';setSleep(0);if(window.App)app({do:'awake',on:false});clearTimeout(skipT);try{if(player&&ready)player.stopVideo()}catch(e){}over('الشاشة مطفية. اختار فيديو أو اكبس تشغيل.');draw()}
+function stop(){$('seek').hidden=true;sliding=false;if(cur)crt('off');cur=null;state('off');$('now').textContent='—';setSleep(0);if(window.App)app({do:'awake',on:false});clearTimeout(skipT);try{if(player&&ready)player.stopVideo()}catch(e){}over('الشاشة مطفية. اختار فيديو أو اكبس تشغيل.');draw()}
 $('power').onclick=()=>{if(cur)return stop();const c=find(D.lastId)||shown()[0]||D.clips[0];c?play(c.id):searchSheet()};
 $('full').onclick=()=>{const s=$('screen');if(document.fullscreenElement)document.exitFullscreen();else if(s.requestFullscreen)s.requestFullscreen().catch(()=>toast('ما قدرت كبّر الشاشة'))};
 const repText=()=>D.times===1?'مرة':D.times===0?'∞':'×'+D.times;
@@ -296,8 +308,6 @@ const drawRep=()=>{$('rep').firstElementChild.textContent=D.times===1?'🔁':rep
 $('rep').onclick=()=>{const T=[1,2,3,5,0];D.times=T[(T.indexOf(D.times)+1)%T.length];count=1;save();drawRep();if(!$('set').hidden)drawSet();
   toast(D.times===1?'بيشتغل مرة وحدة':D.times===0?'بيضل يعيد نفس الفيديو لتوقفه':'بيشتغل '+D.times+' مرات')};
 $('auto').onclick=()=>{D.auto=!D.auto;save();drawRep();if(!$('set').hidden)drawSet();toast(D.auto?'لما يخلص، بينتقل لحاله للي بعده بنفس القسم':'لما يخلص بيوقف')};
-$('next').onclick=()=>{if(!step(1))toast('ما في فيديو تاني بهالقسم')};
-$('prev').onclick=()=>{if(!step(-1))toast('ما في فيديو تاني بهالقسم')};
 
 /* sleep timer: 0, 5, 10, 15 minutes; red lamp = no timer, green = timer running */
 let sleepMin=0,sleepAt=0,sleepT;
@@ -346,7 +356,7 @@ function gotTitle(m){
   if(cur===c.id)$('now').textContent=c.name;
   if(open===c.id){const i=$('nm');if(i&&!typed)i.value=c.name;
     if(m.code===404||m.code===400){$('note').textContent='يوتيوب ما لقى هالفيديو. تأكد من الرابط.'}
-    else if(c.ext)$('note').textContent='هالفيديو بيفتح بتطبيق يوتيوب، صاحبه ما بيسمح بغير هيك.';
+    else if(c.ext)$('note').textContent='هالفيديو بيفتح بـ Brave، صاحبه ما بيسمح يشتغل هون.';
     else if(!m.title&&!typed)$('note').textContent='ما قدرت جيب الاسم. اكتبه فوق.'}
 }
 $('add').onclick=()=>addSheet();
@@ -425,9 +435,11 @@ function toast(t,b,f){$('toastT').textContent=t;$('toastB').hidden=!b;$('toastB'
   $('toastB').onclick=()=>{$('toast').hidden=true;f&&f()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,b?7000:3000)}
 
 /* ---- called by the Android side ---- */
-window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='missing')toast(m.to==='yt'?'تطبيق يوتيوب مو موجود، فتحته بالمتصفح':'متصفح Brave مو موجود، فتحته بمتصفح تاني')};
+window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='missing')toast('متصفح Brave مو موجود، فتحته بمتصفح تاني')};
 window.pauseNow=pauseNow;
-window.goBack=()=>{if(!$('sheet').hidden){close();return true}if(!$('set').hidden){closeSet();return true}if(edit){edit=false;draw();return true}if(cur){stop();return true}return false};
+let lastBack=0;
+window.goBack=()=>{if(!$('sheet').hidden){close();return true}if(!$('set').hidden){closeSet();return true}if(edit){edit=false;draw();return true}if(cur){stop();return true}if(D.cat!==ALL){D.cat=ALL;save();draw();return true}
+  if(Date.now()-lastBack<2500)return false;lastBack=Date.now();toast('اكبس رجوع مرة تانية لتطلع من البرنامج');return true};
 draw();drawRep();drawSleep();state('off');over('الشاشة مطفية. اختار فيديو أو اكبس تشغيل.');
 const tick=()=>$('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});tick();setInterval(tick,10000);
 if(window.App)app({do:'ready'});
