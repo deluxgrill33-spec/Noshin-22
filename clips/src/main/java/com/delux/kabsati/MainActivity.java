@@ -11,18 +11,26 @@ import android.app.RemoteAction;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
 import android.util.Rational;
 import android.view.Gravity;
+import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -46,6 +54,7 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -209,6 +218,13 @@ public class MainActivity extends Activity {
                 case "pip":
                     if (!enterPip()) sendType("nopip", null);
                     break;
+                case "shot":
+                    shoot(m.optDouble("x"), m.optDouble("y"), m.optDouble("w"), m.optDouble("h"), m.optString("name"));
+                    break;
+                case "seeshot":
+                    if (lastShot != null) startActivity(new Intent(Intent.ACTION_VIEW)
+                            .setDataAndType(lastShot, "image/jpeg").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    break;
                 case "awake": // the screen stays on only while a clip is open
                     if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -292,6 +308,58 @@ public class MainActivity extends Activity {
         if (i == null || !RESUME.equals(i.getAction())) return;
         if ((i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if (pageReady) sendType("resume", null); else resumeWaiting = true;
+    }
+
+    private Uri lastShot;
+
+    /** Copies the part of the window where the video is (page pixels) and saves it in the album. */
+    private void shoot(double x, double y, double w, double h, final String title) {
+        if (Build.VERSION.SDK_INT < 29) { sendType("shot", false); return; }
+        int[] at = new int[2];
+        web.getLocationInWindow(at);
+        Rect r = new Rect(at[0] + (int) Math.round(x), at[1] + (int) Math.round(y),
+                at[0] + (int) Math.round(x + w), at[1] + (int) Math.round(y + h));
+        if (!r.intersect(0, 0, getWindow().getDecorView().getWidth(), getWindow().getDecorView().getHeight())
+                || r.width() < 10 || r.height() < 10) { sendType("shot", false); return; }
+        final Bitmap b = Bitmap.createBitmap(r.width(), r.height(), Bitmap.Config.ARGB_8888);
+        try {
+            PixelCopy.request(getWindow(), r, b, result -> {
+                if (result != PixelCopy.SUCCESS) { sendType("shot", false); return; }
+                new Thread(() -> {
+                    final boolean ok = saveShot(b, title);
+                    runOnUiThread(() -> sendType("shot", ok));
+                }).start();
+            }, new Handler(Looper.getMainLooper()));
+        } catch (Exception e) { sendType("shot", false); }
+    }
+
+    private boolean saveShot(Bitmap b, String title) {
+        String t = title.replaceAll("[^\\p{L}\\p{N} ]", " ").replaceAll(" +", " ").trim();
+        if (t.length() > 40) t = t.substring(0, 40).trim();
+        String when = new java.text.SimpleDateFormat("yyyy-MM-dd HH-mm-ss", java.util.Locale.US).format(new java.util.Date());
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Images.Media.DISPLAY_NAME, (t.isEmpty() ? "" : t + " ") + when + ".jpg");
+        v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/فيديوهاتي");
+        v.put(MediaStore.Images.Media.IS_PENDING, 1);
+        Uri u = null;
+        try {
+            u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (u == null) return false;
+            boolean done;
+            try (OutputStream out = getContentResolver().openOutputStream(u)) {
+                done = out != null && b.compress(Bitmap.CompressFormat.JPEG, 95, out);
+            }
+            if (!done) throw new java.io.IOException();
+            ContentValues end = new ContentValues();
+            end.put(MediaStore.Images.Media.IS_PENDING, 0);
+            getContentResolver().update(u, end, null, null);
+            lastShot = u;
+            return true;
+        } catch (Exception e) {
+            if (u != null) try { getContentResolver().delete(u, null, null); } catch (Exception ignored) { }
+            return false;
+        }
     }
 
     private boolean canPip() {

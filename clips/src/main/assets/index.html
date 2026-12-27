@@ -116,6 +116,7 @@ form{display:flex;gap:8px}form input{flex:1}form .b{flex:none!important}
     <div class="seek" id="seek" hidden><button id="pp" aria-label="توقيف">⏸</button><span id="tNow">0:00</span><input id="pos" type="range" min="0" max="1000" value="0" aria-label="تقديم وترجيع"><span id="tAll">0:00</span></div>
     <div class="remote">
       <button class="rk" id="power"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/></svg></span><small>تشغيل</small></button>
+      <button class="rk" id="shot" hidden><span>📷</span><small>صورة</small></button>
       <button class="rk" id="gear"><span>⚙️</span><small>ضبط</small></button>
       <button class="rk" id="auto" aria-pressed="false"><span>⏭</span><small>تلقائي</small></button>
       <button class="rk" id="rep"><span>🔁</span><small>إعادة</small></button>
@@ -266,6 +267,13 @@ $('pp').onclick=()=>{if(!cur||!player||!ready)return;if($('ov').hidden)paused?pl
 $('pos').oninput=()=>{sliding=true;$('tNow').textContent=mmss(len*$('pos').value/1000)};
 $('pos').onchange=()=>{sliding=false;if(cur&&player&&ready&&len)player.seekTo(len*$('pos').value/1000,true)};
 setInterval(drawPos,500);
+
+/* picture of the video, kept by Android in the album "فيديوهاتي" */
+$('shot').hidden=!window.App;
+$('shot').onclick=()=>{if(!cur||!$('ov').hidden||!$('flip').hidden)return toast('شغّل فيديو أول');
+  $('toast').hidden=true;const r=$('screen').getBoundingClientRect(),k=devicePixelRatio;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>app({do:'shot',x:r.left*k,y:r.top*k,w:r.width*k,h:r.height*k,name:$('now').textContent})))};
+function shotDone(m){if(!m.on)return toast('ما قدرت صوّر');crt('on');toast('انحفظت بألبوم «فيديوهاتي»','شوفها',()=>app({do:'seeshot'}))}
 
 /* times: how often one clip plays (0 = without end); auto: go on to the next clip of the same section */
 if(D.times===undefined)D.times=D.rep?0:1;
@@ -441,7 +449,7 @@ function toast(t,b,f){$('toastT').textContent=t;$('toastB').hidden=!b;$('toastB'
   $('toastB').onclick=()=>{$('toast').hidden=true;f&&f()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,b?7000:3000)}
 
 /* ---- called by the Android side ---- */
-window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='pip')document.body.classList.toggle('pip',m.on);else if(m.type==='toggle')$('pp').onclick();else if(m.type==='off')stop();else if(m.type==='resume'){if(cur&&player&&ready){over();player.playVideo()}else if(!cur&&find(D.lastId))play(D.lastId)}else if(m.type==='nopip'){stop();toast('الشاشة الصغيرة مو مسموحة بإعدادات الموبايل')}else if(m.type==='missing')toast('متصفح Brave مو موجود، فتحته بمتصفح تاني')};
+window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='pip')document.body.classList.toggle('pip',m.on);else if(m.type==='shot')shotDone(m);else if(m.type==='toggle')$('pp').onclick();else if(m.type==='off')stop();else if(m.type==='resume'){if(cur&&player&&ready){over();player.playVideo()}else if(!cur&&find(D.lastId))play(D.lastId)}else if(m.type==='nopip'){stop();toast('الشاشة الصغيرة مو مسموحة بإعدادات الموبايل')}else if(m.type==='missing')toast('متصفح Brave مو موجود، فتحته بمتصفح تاني')};
 window.pauseNow=pauseNow;
 let lastBack=0;
 window.goBack=()=>{if(!$('sheet').hidden){close();return true}if(!$('set').hidden){closeSet();return true}if(edit){edit=false;draw();return true}if(D.cat!==ALL){D.cat=ALL;save();draw();return true}
