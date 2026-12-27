@@ -1,13 +1,23 @@
 package com.delux.kabsati;
 
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.app.PictureInPictureParams;
+import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.Rational;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -58,6 +68,13 @@ public class MainActivity extends Activity {
     private Button addButton;
     private final Set<String> added = new HashSet<>();
     private static final Pattern VIDEO = Pattern.compile("youtube\\.com/(?:watch\\?(?:[^#]*&)?v=|shorts/|live/)([\\w-]{11})(?![\\w-])");
+    // the small floating window (picture in picture) with its play / pause button
+    private static final String TOGGLE = "com.delux.kabsati.TOGGLE";
+    private boolean playing = false;
+    private final BroadcastReceiver toggle = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) { sendType("toggle", null); }
+    };
     private boolean pageReady = false;
     private JSONObject pending; // a shared link that arrived before the page was ready
 
@@ -139,6 +156,10 @@ public class MainActivity extends Activity {
                     });
         }
 
+        IntentFilter f = new IntentFilter(TOGGLE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(toggle, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(toggle, f);
+
         if (saved == null) takeShare(getIntent());
         web.loadUrl(HOME);
     }
@@ -160,6 +181,13 @@ public class MainActivity extends Activity {
                 case "search":
                     openFinder(m.optString("q"));
                     break;
+                case "playing":
+                    playing = m.optBoolean("on");
+                    updatePip();
+                    break;
+                case "pip":
+                    if (!enterPip()) sendType("nopip", null);
+                    break;
                 case "awake": // the screen stays on only while a clip is open
                     if (m.optBoolean("on")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -174,6 +202,52 @@ public class MainActivity extends Activity {
 
     private void send(JSONObject o) {
         if (web != null) web.evaluateJavascript("window.fromApp&&fromApp(" + o + ")", null);
+    }
+
+    private void sendType(String type, Boolean on) {
+        try {
+            JSONObject o = new JSONObject().put("type", type);
+            if (on != null) o.put("on", on.booleanValue());
+            send(o);
+        } catch (Exception ignored) { }
+    }
+
+    private boolean canPip() {
+        return Build.VERSION.SDK_INT >= 26 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    private PictureInPictureParams pipParams() {
+        String label = playing ? "توقيف" : "تشغيل";
+        PendingIntent tap = PendingIntent.getBroadcast(this, 1, new Intent(TOGGLE).setPackage(getPackageName()),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Icon icon = Icon.createWithResource(this, playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+        PictureInPictureParams.Builder b = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(16, 9))
+                .setActions(Collections.singletonList(new RemoteAction(icon, label, label, tap)));
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(playing); // the home gesture
+        return b.build();
+    }
+
+    private void updatePip() {
+        if (!canPip()) return;
+        try { setPictureInPictureParams(pipParams()); } catch (Exception ignored) { }
+    }
+
+    private boolean enterPip() {
+        if (!canPip()) return false;
+        try { return enterPictureInPictureMode(pipParams()); } catch (Exception e) { return false; }
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (playing && Build.VERSION.SDK_INT < 31) enterPip(); // newer phones do it by themselves
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean small, Configuration c) {
+        super.onPictureInPictureModeChanged(small, c);
+        sendType("pip", small);
     }
 
     private String clipboard() {
@@ -364,19 +438,20 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() {
-        // YouTube does not allow its player to go on in the background
+    protected void onStop() {
+        // the video plays only while it can be seen: in the app, in a split screen or in the small window.
+        // Screen off, small window closed or app hidden: pause, as YouTube asks of its player
         if (web != null) { web.evaluateJavascript("window.pauseNow&&pauseNow()", null); web.onPause(); }
         if (finderWeb != null) {
             finderWeb.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.pause()})", null);
             finderWeb.onPause();
         }
-        super.onPause();
+        super.onStop();
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
+    protected void onStart() {
+        super.onStart();
         if (web != null) web.onResume();
         if (finderWeb != null) finderWeb.onResume();
     }
@@ -394,6 +469,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        try { unregisterReceiver(toggle); } catch (Exception ignored) { }
         closeFinder();
         if (web != null) { root.removeView(web); web.destroy(); web = null; }
         super.onDestroy();

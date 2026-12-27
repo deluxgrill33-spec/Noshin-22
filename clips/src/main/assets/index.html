@@ -97,6 +97,10 @@ form{display:flex;gap:8px}form input{flex:1}form .b{flex:none!important}
 @media (orientation:landscape) and (min-width:640px){
  .wrap{max-width:1200px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:8px 12px}
  h1{display:none}.tv{grid-column:1;grid-row:1/-1;align-self:start}.screen{max-height:calc(100vh - 130px)}.tabs,.edit,#list{grid-column:2}.tabs{grid-row:1}.edit{grid-row:2}#list{grid-row:3}}
+/* the small floating window shows only the video */
+.pip .screen{position:fixed;inset:0;z-index:60;max-height:none;aspect-ratio:auto;border-radius:0}
+.pip .panel,.pip .remote,.pip .seek,.pip .tabs,.pip #list,.pip h1,.pip .edit,.pip .toast,.pip .set,.pip .sheet{display:none!important}
+.pip .ov{font-size:13px;padding:6px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.crt{display:none}}
 </style>
 </head>
@@ -233,7 +237,9 @@ function api(){
     s.onerror=()=>{apiWait=null;s.remove();no()};document.head.append(s)});
 }
 /* the state of the set: off, load, live or fail */
-function state(s){$('bug').className='bug '+s;$('bugT').textContent={off:'مطفي',load:'عم يفتح',live:'شغّال',fail:'ما اشتغل'}[s];
+let live=false;
+const playing=on=>{live=on;if(window.App)app({do:'playing',on})};
+function state(s){if(s!=='live'&&s!=='load'&&live)playing(false);$('bug').className='bug '+s;$('bugT').textContent={off:'مطفي',load:'عم يفتح',live:'شغّال',fail:'ما اشتغل'}[s];
   const on=s!=='off';$('power').classList.toggle('on',on);$('power').lastElementChild.textContent=on?'إطفاء':'تشغيل'}
 function crt(k){const e=$('crt');e.hidden=false;e.className='crt';void e.offsetWidth;e.className='crt '+k;clearTimeout(e.t);e.t=setTimeout(()=>e.hidden=true,760)}
 /* like the TV: the old picture goes up, the new one comes from below */
@@ -289,8 +295,8 @@ async function play(id,keep){
     events:{onReady(){ready=true;if(!cur)return;over();
         if(player.getVideoData&&(player.getVideoData()||{}).video_id!==cur)player.loadVideoById(cur);else player.playVideo()},
       onStateChange(e){
-        if(e.data===1&&cur){over();state('live');setPaused(false);$('seek').hidden=false;drawPos()}
-        if(e.data===2&&cur){setPaused(true);$('bugT').textContent='موقّف'}
+        if(e.data===1&&cur){over();state('live');playing(true);setPaused(false);$('seek').hidden=false;drawPos()}
+        if(e.data===2&&cur){setPaused(true);playing(false);$('bugT').textContent='موقّف'}
         if(e.data===0&&cur)ended()},
       onError(e){const k=cur,c=find(k);if(!c)return;state('fail');const next=D.auto&&queue().length>1;
         if(e.data===101||e.data===150){c.ext=true;save();over('صاحب هالفيديو ما بيسمح يشتغل برّا يوتيوب.',openTxt(),()=>outside(k))}
@@ -435,10 +441,11 @@ function toast(t,b,f){$('toastT').textContent=t;$('toastB').hidden=!b;$('toastB'
   $('toastB').onclick=()=>{$('toast').hidden=true;f&&f()};clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,b?7000:3000)}
 
 /* ---- called by the Android side ---- */
-window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='missing')toast('متصفح Brave مو موجود، فتحته بمتصفح تاني')};
+window.fromApp=m=>{if(m.type==='shared')add(m.text,m.subject);else if(m.type==='found')add(m.text,m.subject,true);else if(m.type==='pasted')add(m.text);else if(m.type==='title')gotTitle(m);else if(m.type==='pip')document.body.classList.toggle('pip',m.on);else if(m.type==='toggle')$('pp').onclick();else if(m.type==='nopip'){stop();toast('الشاشة الصغيرة مو مسموحة بإعدادات الموبايل')}else if(m.type==='missing')toast('متصفح Brave مو موجود، فتحته بمتصفح تاني')};
 window.pauseNow=pauseNow;
 let lastBack=0;
-window.goBack=()=>{if(!$('sheet').hidden){close();return true}if(!$('set').hidden){closeSet();return true}if(edit){edit=false;draw();return true}if(cur){stop();return true}if(D.cat!==ALL){D.cat=ALL;save();draw();return true}
+window.goBack=()=>{if(!$('sheet').hidden){close();return true}if(!$('set').hidden){closeSet();return true}if(edit){edit=false;draw();return true}if(D.cat!==ALL){D.cat=ALL;save();draw();return true}
+  if(cur){if(live&&window.App)app({do:'pip'});else stop();return true}
   if(Date.now()-lastBack<2500)return false;lastBack=Date.now();toast('اكبس رجوع مرة تانية لتطلع من البرنامج');return true};
 draw();drawRep();drawSleep();state('off');over('الشاشة مطفية. اختار فيديو أو اكبس تشغيل.');
 const tick=()=>$('clock').textContent=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});tick();setInterval(tick,10000);
