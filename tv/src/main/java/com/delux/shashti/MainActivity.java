@@ -2,6 +2,7 @@ package com.delux.shashti;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -101,6 +102,7 @@ public class MainActivity extends Activity {
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             }); }
             @JavascriptInterface public void off() { runOnUiThread(() -> PlayService.stop(MainActivity.this)); }
+            @JavascriptInterface public void wide(final boolean on) { runOnUiThread(() -> setWide(on)); }
             @JavascriptInterface public void sleepAt(final double atMs, final String label) { runOnUiThread(() -> setSleep((long) atMs, label)); }
         }, "TvApp");
         PlayService.onStopPressed = () -> runOnUiThread(() -> { cancelSleep(); if (web != null) web.evaluateJavascript("window.tvStop&&tvStop()", null); });
@@ -111,6 +113,21 @@ public class MainActivity extends Activity {
         web.setFocusableInTouchMode(true);
         web.requestFocus();
         if (saved != null) web.restoreState(saved); else web.loadUrl(HOME);
+    }
+
+    // ⛶ full screen: turn the phone sideways and hide the status/navigation bars
+    @SuppressWarnings("deprecation")
+    private void setWide(boolean on) {
+        View d = getWindow().getDecorView();
+        if (on) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            d.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            d.setSystemUiVisibility(0);
+        }
     }
 
     // 🌙 sleep timer: runs here (not only in the page) so it also works with the screen off

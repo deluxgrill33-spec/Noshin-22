@@ -213,6 +213,17 @@ h1{font-size:22px!important}
 .logo{border-radius:50%!important;width:38px!important;height:38px!important}
 .logo.img{background:#fff}
 .logo img{padding:4px;border-radius:50%}
+
+/* ⛶ وضع الشاشة الكاملة بالعرض */
+body.wide{overflow:hidden}
+body.wide .screen{position:fixed!important;inset:0;z-index:900;max-height:none!important;max-width:none;width:100vw;height:100vh;aspect-ratio:auto;margin:0;border-radius:0}
+body.wide .screen video{width:100%;height:100%;object-fit:contain}
+.wbar{display:none}
+body.wide .wbar{display:flex;position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:950;gap:14px;align-items:center;transition:opacity .4s}
+body.wide .wbar.dim{opacity:.15}
+.wbar button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;padding:0}
+.wbar button.wp{width:52px;height:52px;color:#ff5a5a;border-color:rgba(255,90,90,.6)}
+.wbar button.wx{width:38px;height:38px;font-size:15px}
 </style>
 </head>
 <body>
@@ -225,6 +236,12 @@ h1{font-size:22px!important}
   <section class="tv" aria-label="التلفزيون">
     <div class="screen" id="screen">
       <video id="v" playsinline></video>
+      <div class="wbar" id="wbar">
+        <button id="wPrev" aria-label="القناة اللي قبل">▲</button>
+        <button class="wp" id="wPow" aria-label="إطفاء"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/></svg></button>
+        <button id="wNext" aria-label="القناة اللي بعد">▼</button>
+        <button class="wx" id="wExit" aria-label="رجوع للشاشة الصغيرة">✕</button>
+      </div>
       <div class="flip" id="flip" hidden><div class="fliptrack" id="flipTrack">
         <div class="flipold"><canvas id="flipOld"></canvas></div>
         <div class="flipbar"><span class="logo" id="flipLogo"></span><b id="flipName"></b><span id="flipNo"></span></div>
@@ -771,9 +788,17 @@ $("ovNext").onclick=()=>step(+1);
 $("favBtn").onclick=()=>{if(!curKey)return;favs=favs.includes(curKey)?favs.filter(k=>k!==curKey):[...favs,curKey];syncFav();save();render()};
 $("refresh").onclick=()=>loadAll(true);
 $("q").addEventListener("input",e=>{query=e.target.value.trim();shown=60;drawGrid()});
-$("fs").onclick=()=>{try{const el=$("screen");
-  if(el.requestFullscreen){const p=el.requestFullscreen();if(p&&p.catch)p.catch(()=>{if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()})}
-  else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen()}catch(e){}};
+let wide=false,wTimer=0;
+function wDim(){const b=$("wbar");b.classList.remove("dim");clearTimeout(wTimer);wTimer=setTimeout(()=>b.classList.add("dim"),4000)}
+function setWide(on){wide=on;document.body.classList.toggle("wide",on);
+  try{if(window.TvApp&&TvApp.wide)TvApp.wide(on);else if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen()}catch(e){}
+  if(on)wDim()}
+$("fs").onclick=()=>setWide(true);
+$("wExit").onclick=e=>{e.stopPropagation();setWide(false)};
+$("wPrev").onclick=e=>{e.stopPropagation();wDim();step(-1)};
+$("wNext").onclick=e=>{e.stopPropagation();wDim();step(+1)};
+$("wPow").onclick=e=>{e.stopPropagation();wDim();if(isOn){setPower(false);setWide(false)}else{const c=current();if(c)play(c);else step(0)}};
+$("screen").addEventListener("touchstart",()=>{if(wide)wDim()},{passive:true});
 $("screen").addEventListener("click",e=>{if(e.target.closest("a,button"))return;if(isOn&&v.paused&&loading)v.play().catch(()=>{})});
 
 function tick(){$("clock").textContent=new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
@@ -1155,7 +1180,7 @@ $("roDone").onclick=stopReorder;
 // ريموت التلفزيون: ضغطة طويلة على OK فوق القناة = الخيارات
 document.addEventListener("keydown",e=>{const a=document.activeElement;if((e.key==="Enter"||e.keyCode===23)&&e.repeat&&a&&a._c&&$("chMenu").hidden){e.preventDefault();openChMenu(a._c)}},true);
 $("chMenu").addEventListener("click",e=>{if(e.target.id==="chMenu")closeChMenu()});
-window.tvBack=function(){if(reorder&&$("chMenu").hidden&&$("set").hidden){if(lifted){lifted=null;drawGrid();return true}stopReorder();return true}if(!$("chMenu").hidden){if(cmMode){cmMode=null;drawChMenu()}else closeChMenu();return true}if(!$("set").hidden){closeSet();return true}return false};
+window.tvBack=function(){if(wide){setWide(false);return true}if(reorder&&$("chMenu").hidden&&$("set").hidden){if(lifted){lifted=null;drawGrid();return true}stopReorder();return true}if(!$("chMenu").hidden){if(cmMode){cmMode=null;drawChMenu()}else closeChMenu();return true}if(!$("set").hidden){closeSet();return true}return false};
 $("gear").onclick=openSet;$("setClose").onclick=closeSet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="GoBack"||e.key==="BrowserBack"){if(!$("chMenu").hidden||!$("set").hidden){e.preventDefault();window.tvBack()}}});
 buildLists();
