@@ -143,7 +143,8 @@ body{padding-left:6px!important;padding-right:6px!important}
 .bug.sleep .dot{background:#2ecc71!important;box-shadow:0 0 10px #2ecc71!important}
 .bug.sleep{border-color:#2ecc7188}
 .grid.dragging .ch.moving{touch-action:none}
-.ch.moving{touch-action:none;user-select:none;-webkit-user-select:none}
+.ch.moving{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.ch.holding{transform:scale(.96);transition:transform .35s}
 .ch.ghost{position:fixed!important;z-index:90;pointer-events:none;opacity:.92;transform:scale(1.05) rotate(-1deg);box-shadow:0 14px 30px rgba(0,0,0,.6);background:var(--led)!important;color:#06120f}
 .ch.placeholder{opacity:.25}
 .ch.over{outline:3px solid var(--led);outline-offset:2px}
@@ -575,17 +576,28 @@ let reorder=false,roMode="ch",lifted=null;
 /* ✋ سحب وإفلات بالإصبع */
 let dragState=null,justDragged=false;
 function attachDrag(b,key,onDrop){
+  b.addEventListener("contextmenu",e=>e.preventDefault());
   b.addEventListener("pointerdown",e=>{
     if(e.pointerType==="mouse"&&e.button!==0)return;
-    dragState={b,key,onDrop,x:e.clientX,y:e.clientY,id:e.pointerId,started:false,ghost:null,over:null,dy:0};
+    if(dragState&&dragState.t)clearTimeout(dragState.t);
+    const d={b,key,onDrop,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,id:e.pointerId,started:false,ghost:null,over:null,dy:0};
+    dragState=d;b.classList.add("holding");
+    // ضغطة مستمرة (نص ثانية بلا تحريك) = بتشيل القناة. غير هيك القائمة بتنزل وبتطلع عادي
+    d.t=setTimeout(()=>{if(dragState!==d)return;b.classList.remove("holding");startDrag(d)},450);
   });
 }
+function startDrag(d){
+  d.started=true;const r=d.b.getBoundingClientRect();d.ox=d.cx-r.left;d.oy=d.cy-r.top;
+  const g=d.b.cloneNode(true);g.classList.remove("holding");g.classList.add("ghost");g.style.width=r.width+"px";g.style.height=r.height+"px";
+  g.style.left=r.left+"px";g.style.top=r.top+"px";document.body.appendChild(g);d.ghost=g;
+  d.b.classList.add("placeholder");$("grid").classList.add("dragging");lifted=null;try{navigator.vibrate&&navigator.vibrate(25)}catch(_){}
+}
+function dragCancel(){const d=dragState;if(!d)return;clearTimeout(d.t);d.b.classList.remove("holding");dragState=null}
+document.addEventListener("touchmove",e=>{if(dragState&&dragState.started)e.preventDefault()},{passive:false});
 function dragMove(e){
   const d=dragState;if(!d||e.pointerId!==d.id)return;
-  if(!d.started){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<8)return;
-    d.started=true;const r=d.b.getBoundingClientRect();d.ox=e.clientX-r.left;d.oy=e.clientY-r.top;
-    const g=d.b.cloneNode(true);g.classList.add("ghost");g.style.width=r.width+"px";g.style.height=r.height+"px";document.body.appendChild(g);d.ghost=g;
-    d.b.classList.add("placeholder");$("grid").classList.add("dragging");lifted=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}
+  d.cx=e.clientX;d.cy=e.clientY;
+  if(!d.started){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>10)dragCancel();return}
   e.preventDefault();
   d.ghost.style.left=(e.clientX-d.ox)+"px";d.ghost.style.top=(e.clientY-d.oy)+"px";
   const el=document.elementFromPoint(e.clientX,e.clientY);const t=el&&el.closest&&el.closest("#grid .ch");
@@ -596,8 +608,9 @@ function dragMove(e){
   if(d.dy&&!d.raf){const step=()=>{if(!dragState||!dragState.dy){if(dragState)dragState.raf=null;return}(sc.scrollHeight>sc.clientHeight?sc:document.scrollingElement).scrollBy(0,dragState.dy);dragState.raf=requestAnimationFrame(step)};d.raf=requestAnimationFrame(step)}
 }
 function dragEnd(e){
-  const d=dragState;if(!d||e.pointerId!==d.id)return;dragState=null;
-  if(!d.started)return;
+  const d=dragState;if(!d||e.pointerId!==d.id)return;
+  if(!d.started){if(e.type==="pointercancel"||true)dragCancel();return}
+  dragState=null;
   justDragged=true;setTimeout(()=>justDragged=false,60);
   if(d.ghost)d.ghost.remove();d.b.classList.remove("placeholder");$("grid").classList.remove("dragging");
   if(d.over){d.over.classList.remove("over");const to=d.over._k;if(to)d.onDrop(d.key,to)}
@@ -617,7 +630,7 @@ function drawTabsOrder(g){
     b.querySelector("b").textContent=T.t;b.querySelector("i").textContent=(LIST[T.id]||[]).length+" قناة";
     b.querySelector(".mvtag").textContent=lifted===k?"✋":lifted?"⬇":"";
     attachDrag(b,k,(from,to)=>{placeTab(from.slice(4),to.slice(4));drawGrid();focusCh(from);flash("✔ انحطت القائمة بمكانها")});
-    b.onclick=()=>{if(justDragged)return;if(!lifted){lifted=k;drawGrid();focusCh(k);return}if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
+    b.onclick=ev=>{if(justDragged)return;if(ev&&ev.detail>0&&!lifted){flash("✋ اضغط عالقائمة وضلّك ضاغط لتحركها");return}if(!lifted){lifted=k;drawGrid();focusCh(k);return}if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
       const from=lifted;lifted=null;placeTab(from.slice(4),T.id);drawGrid();focusCh(from);flash("✔ انحطت القائمة بمكانها")};
     g.appendChild(b)});
 }
@@ -625,7 +638,7 @@ function drawGrid(){
   const g=$("grid");g.innerHTML="";
   const rb=$("reorderBar");if(rb)rb.hidden=!reorder;
   if(reorder){$("roCh").setAttribute("aria-selected",roMode==="ch"?"true":"false");$("roTabs").setAttribute("aria-selected",roMode==="tabs"?"true":"false");
-    $("roHint").textContent=lifted?"⬇ هلق اكبس على المكان اللي بدك تحطها فيه (أو عليها لتلغي)":(roMode==="ch"?"✋ «"+tabTitle(tab)+"»: اسحب القناة بإصبعك لمكانها (أو اكبسها وبعدين اكبس مكانها)":"✋ اسحب القائمة بإصبعك لمكانها (أو اكبسها وبعدين اكبس مكانها)");
+    $("roHint").textContent=lifted?"⬇ هلق اكبس على المكان اللي بدك تحطها فيه (أو عليها لتلغي)":(roMode==="ch"?"✋ «"+tabTitle(tab)+"»: اضغط عالقناة وضلّك ضاغط، وبعدين اسحبها لمكانها":"✋ اضغط عالقائمة وضلّك ضاغط، وبعدين اسحبها لمكانها");
     if(roMode==="tabs"){drawTabsOrder(g);return}}
   const a=filtered();
   if(!a.length){g.innerHTML=`<div class="empty">${tab==="fav"?"ما في قنوات مفضلة لسا — شغّل قناة واضغط ☆ لتضيفها":"ما في قنوات هون"}</div>`;return}
@@ -644,8 +657,9 @@ function drawGrid(){
       const tag=document.createElement("span");tag.className="mvtag";tag.textContent=lifted===k?"✋":lifted?"⬇":"";
       b.append(lg,t,tag);
       attachDrag(b,k,(from,to)=>{placeCh(tab,from,to);drawGrid();focusCh(from);flash("✔ انحطت بمكانها")});
-      b.onclick=()=>{
+      b.onclick=ev=>{
         if(justDragged)return;
+        if(ev&&ev.detail>0&&!lifted){flash("✋ اضغط عالقناة وضلّك ضاغط لتحركها");return} // كبسة عادية بالإصبع ما بتحرك شي
         if(!lifted){lifted=k;drawGrid();focusCh(k);return}
         if(lifted===k){lifted=null;drawGrid();focusCh(k);return}
         const from=lifted;lifted=null;placeCh(tab,from,k);drawGrid();focusCh(from);flash("✔ انحطت بمكانها")};
